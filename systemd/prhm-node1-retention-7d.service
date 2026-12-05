@@ -1,0 +1,25 @@
+[Unit]
+Description=PRHM Node1 rolling seven-day verified backup retention
+After=local-fs.target prhm-node1-hostdata-backup.service prhm-node1-hostdata-health.service
+RequiresMountsFor=/var/backups/prhm-node1-hostdata-v1
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+ExecStart=/usr/bin/python3 -I -B /usr/local/libexec/prhm-node1-retention-7d.py --apply
+TimeoutStartSec=45min
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=100%
+MemoryMax=512M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ReadWritePaths=/var/backups/prhm-node1-hostdata-v1
+StandardOutput=journal
+StandardError=journal
