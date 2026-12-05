@@ -1,0 +1,18 @@
+name: Node1 retention dry-run CI
+on:
+  push:
+    branches: ['ops/node1-retention-dry-run-v1']
+    paths:
+      - 'ops/node1-retention-dry-run-v1.py'
+      - 'ops/test-node1-retention-dry-run-v1.py'
+      - '.github/workflows/node1-retention-dry-run-v1-ci.yml'
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile ops/node1-retention-dry-run-v1.py
+      - run: python3 ops/test-node1-retention-dry-run-v1.py
