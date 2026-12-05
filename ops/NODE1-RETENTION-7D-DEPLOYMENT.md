@@ -1,0 +1,5 @@
+# Node1 seven-day retention
+
+This branch records the installed rolling 168-hour retention engine, its unit, health hook and fixture tests. It inherits the historical read-only retention engine as a pinned verification dependency. Do not install the inherited `90-retention-dry-run.conf` health hook alongside the new `91-retention-7d.conf` hook; the old hook was removed on Node1. The old dry-run service remains historical and is not automatically invoked.
+
+Run the test from `ops`: `python3 -B test-node1-retention-7d.py`. Before enabling the new hook, install the engine as root-owned, validate its SHA256 and run `--dry-run`. The new service applies only after successful health checks, with verified surviving snapshots and at least three distinct UTC dates. No offsite transfer is enabled by this policy. The first actual systemd execution and deletion of an expired real snapshot require operational evidence separately. Removing the new hook and reloading systemd disables automatic retention; this cannot restore deleted snapshots.
