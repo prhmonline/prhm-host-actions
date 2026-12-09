@@ -1,0 +1,80 @@
+{
+  "schema_version": "prhm.registrar.bootstrap.source-evidence.v1",
+  "source_commit": "c561d0ec13a6cb45b0b997d6945689f451617ff7",
+  "scope": "development-source-only",
+  "install_authorized": false,
+  "assets": [
+    {
+      "path": "prhm-action-registry-gateway-v1.cjs",
+      "git_blob_sha1": "88607a4e81baba5f111ef163bd33098da8a1f844",
+      "bytes": 20942,
+      "sha256": "185a677263855b3da0c5cf48f9bd471a03bd5907d88339f67e2819290652d649"
+    },
+    {
+      "path": "prhm-action-registry-host-actions-v2-bridge-v1.cjs",
+      "git_blob_sha1": "948050eca4b20f7bc02d41f6ded29be86313b452",
+      "bytes": 9146,
+      "sha256": "ab88265638596b0cb5a3ba22c08a9aa279a27da35ef05bd9cab1f08b173c4000"
+    },
+    {
+      "path": "shared-registrar-approval-center-bridge-v1.cjs",
+      "git_blob_sha1": "de6a0698335144e26c61036688e1d49e7c850248",
+      "bytes": 5970,
+      "sha256": "1c1ef033b96ad07dbe2c30eb9cf43833be88468c41aad7be895a527b243f0476"
+    },
+    {
+      "path": "shared-registrar-mcp-discovery-probe-v1.cjs",
+      "git_blob_sha1": "69d14b3a094d632b3bf9ab4db323817df03e03ae",
+      "bytes": 5540,
+      "sha256": "5d71335c7435af49052a10369e7b97fcaa8c79ba46cc4a90f805bfd77b0d8cb7"
+    },
+    {
+      "path": "shared-registrar-native-dispatcher-v1.cjs",
+      "git_blob_sha1": "81d3b0305c23b16d0181a85edca73730d5a55e97",
+      "bytes": 7055,
+      "sha256": "2927bd68f45e96432388c54f14b9b43a2c6f4a32c6c302215e6599a7e23497c8"
+    },
+    {
+      "path": "shared-registrar-native-filesystem-v1.cjs",
+      "git_blob_sha1": "510204377af90d5839d2a3e30e2167129e836cd3",
+      "bytes": 17596,
+      "sha256": "46e1b174995cd081d4bcf7c922a231c3da1b1ae2db70b94dccdc70d5c5c231d8"
+    },
+    {
+      "path": "shared-registrar-native-host-hooks-v1.cjs",
+      "git_blob_sha1": "6d517007769d1b8458113d999747628121c84ee3",
+      "bytes": 8873,
+      "sha256": "a5146c977e4756536345c8c3d93783699bb045d709d46d25441706d6d2dd07ee"
+    },
+    {
+      "path": "shared-registrar-native-root-adapter-v1.cjs",
+      "git_blob_sha1": "cfa49fe09ce0fd7fb91c93c1a3f00dd4a5235c5b",
+      "bytes": 8153,
+      "sha256": "eea35f3991cefc1887fecc9a306237dde30d4b904518e509c7980a9d19b4434d"
+    },
+    {
+      "path": "shared-registrar-pending-store-v1.cjs",
+      "git_blob_sha1": "31838e11365bcfdbd15ac197ba7914750a3e6fb8",
+      "bytes": 6477,
+      "sha256": "7fc560fbfe2ad76a64dfcddcd14ba5700eca12f6bff2c0495ad1a38fd19f62be"
+    },
+    {
+      "path": "shared-registrar-policy-candidate-builder-v1.cjs",
+      "git_blob_sha1": "595b6868f89e291108f3442db7c591d8ed2268a8",
+      "bytes": 4329,
+      "sha256": "7e9f21c50fa1558bd2276ea36dbe866098a34b02a841c415894a2a9861ca6439"
+    },
+    {
+      "path": "shared-registrar-root-trust-preflight-v1.cjs",
+      "git_blob_sha1": "334b2b94133612f4cd22d8b098fbbc560b42a388",
+      "bytes": 6270,
+      "sha256": "ae583086057737e72e927870e03a2613075068c272afce1b91e90505b3f0d26a"
+    },
+    {
+      "path": "shared-registrar-three-owner-candidate-builder-v1.cjs",
+      "git_blob_sha1": "6f68e5fbfc6a100bc8f7d81ca4aae97f0a448e7a",
+      "bytes": 10466,
+      "sha256": "613946319a8a1cfd979cd1333d58da47b38300125553d3cfcadc9851b4a00a0e"
+    }
+  ]
+}
