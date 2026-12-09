@@ -1,0 +1,38 @@
+name: Registrar source package — isolated development only
+on:
+  push:
+    branches:
+      - review/issue-221-bootstrap-source-package-20261209
+    paths:
+      - 'review/registrar-bootstrap-source-evidence-v1.json'
+      - 'review/registrar-bootstrap-source-pack-v1.cjs'
+      - 'review/test-registrar-bootstrap-source-pack-v1.cjs'
+      - '.github/workflows/registrar-source-package-review.yml'
+permissions:
+  contents: read
+jobs:
+  source-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test only new source pack
+        run: node --test review/test-registrar-bootstrap-source-pack-v1.cjs
+      - name: Generate deterministic source-only package
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/registrar-source-pack"
+          node review/registrar-bootstrap-source-pack-v1.cjs > "$RUNNER_TEMP/registrar-source-pack/source-pack.json"
+          cd "$RUNNER_TEMP/registrar-source-pack"
+          sha256sum source-pack.json > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: registrar-development-source-only
+          path: ${{ runner.temp }}/registrar-source-pack/
+          if-no-files-found: error
+          retention-days: 7
