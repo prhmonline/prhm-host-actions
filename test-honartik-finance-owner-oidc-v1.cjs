@@ -251,3 +251,49 @@ test('identity and replay modules cannot execute or authorize production',()=>{
       assert.equal(obj[name],undefined);
   }
 });
+
+// Current ticket security identity has its own exact binding; no prior
+// financial identity, generic owner proof or copied JSON can authorize it.
+test('ticket security intent is immutable and bound to the exact paired release',()=>{
+  const i=gate.TICKET_SECURITY_INTENT;
+  assert.ok(Object.isFrozen(i));
+  assert.equal(i.production_base_sha,'d9993843ed27a78975d4d04be541f9b9e59cb92f');
+  assert.equal(i.source_sha,'89cd0b36fb4e73f90c7a7de34279d76c60348cf5');
+  assert.equal(i.paired_frontend_sha,'b9aa33cc4c997513e614b2a030427baef16ba9e5');
+  assert.equal(i.reviewed_delta_file_count,20);
+  assert.notEqual(gate.intentDigest('ticket-print-security'),gate.intentDigest());
+  assert.equal(gate.profileForBinding(i),'ticket-print-security');
+  assert.throws(()=>gate.profileForBinding({...i,source_sha:'f'.repeat(40)}),/wrong_release_binding/);
+  assert.throws(()=>gate.intentForProfile('arbitrary'),/unknown_release_profile/);
+});
+test('ticket security proof uses a distinct signed audience and is not release authorization',()=>{
+  const profile='ticket-print-security';
+  const token=jwt({...claims,aud:gate.audience(challenge,profile)});
+  const proof=valid({profile,token});
+  assert.equal(proof.source_sha,gate.TICKET_SECURITY_INTENT.source_sha);
+  assert.equal(proof.production_base_sha,gate.TICKET_SECURITY_INTENT.production_base_sha);
+  assert.equal(proof.intent_digest,gate.intentDigest(profile));
+  assert.equal(proof.finance_release_authorized,false);
+  assert.equal(proof.protected_restore_verified,false);
+  rejected('wrong_issuer_or_release_intent',{profile});
+  rejected('wrong_issuer_or_release_intent',{token});
+  rejected('wrong_issuer_or_release_intent',{profile,token:jwt({...claims,aud:gate.audience('b'.repeat(64),profile)})});
+  rejected('unknown_release_profile',{profile:'arbitrary'});
+  rejected('environment_admin_bypass_enabled',{profile,token,environment:{...env,can_admins_bypass:true}});
+});
+test('ticket security identity preserves the global one-use receipt fence',()=>{
+  const dir=makeLedger(),profile='ticket-print-security';
+  try{
+    const token=jwt({...claims,aud:gate.audience(challenge,profile)});
+    const proof=valid({profile,token});
+    assert.throws(()=>fence.consumeVerifiedFinanceIdentity({...proof},{directory:dir,trustedUid:process.getuid()}),/not_verified_in_this_process/);
+    const receipt=fence.consumeVerifiedFinanceIdentity(proof,{directory:dir,trustedUid:process.getuid()});
+    assert.equal(receipt.finance_release_authorized,false);
+    const saved=JSON.parse(fs.readFileSync(path.join(dir,fs.readdirSync(dir)[0]),'utf8'));
+    assert.equal(saved.source_sha,gate.TICKET_SECURITY_INTENT.source_sha);
+    assert.equal(saved.intent_digest,gate.intentDigest(profile));
+    assert.throws(()=>fence.consumeVerifiedFinanceIdentity(valid({profile,token}),{directory:dir,trustedUid:process.getuid()}),/replayed_owner_proof/);
+    assert.throws(()=>fence.consumeVerifiedFinanceIdentity(valid(),{directory:dir,trustedUid:process.getuid()}),/replayed_owner_proof/);
+    assert.equal(fs.readdirSync(dir).length,1);
+  }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});

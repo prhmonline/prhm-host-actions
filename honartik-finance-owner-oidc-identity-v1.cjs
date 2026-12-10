@@ -25,6 +25,17 @@ const INTENT=Object.freeze({
   rollback_required:true,
   owner_funded_real_payment_test_included:false
 });
+// Preserve the historical intent byte-for-byte; the additional profile has
+// its own immutable audience digest. Neither profile grants cutover authority.
+const TICKET_SECURITY_INTENT=Object.freeze({
+  ...INTENT,
+  production_base_sha:'d9993843ed27a78975d4d04be541f9b9e59cb92f',
+  source_sha:'89cd0b36fb4e73f90c7a7de34279d76c60348cf5',
+  reviewed_delta_file_count:20,
+  paired_frontend_sha:'b9aa33cc4c997513e614b2a030427baef16ba9e5',
+  release_scope:'ticket_print_owner_privacy',
+  source_review_gate_sha:'3dcf4bb7c867d15d4bd6581d6ecfc39f5c4dd332'
+});
 const W=Object.freeze({
   environment:'honartik-finance-production',
   workflowPath:'.github/workflows/honartik-finance-owner-approval-oidc-v1.yml',
@@ -40,11 +51,25 @@ const verifiedProofs=new WeakSet();
 const fail=(s)=>{throw Error('honartik_finance_owner_oidc_'+s)};
 const need=(ok,s)=>{if(!ok)fail(s)};
 const str=(x)=>String(x);
-const intentDigest=()=>crypto.createHash('sha256')
-  .update(JSON.stringify(INTENT)).digest('hex');
-function audience(challenge) {
+function intentForProfile(profile='historical-finance'){
+  if(profile==='historical-finance')return INTENT;
+  if(profile==='ticket-print-security')return TICKET_SECURITY_INTENT;
+  fail('unknown_release_profile');
+}
+function profileForBinding(binding){
+  for(const name of ['historical-finance','ticket-print-security']){
+    const i=intentForProfile(name);
+    if(binding?.operation===i.operation&&
+       binding.production_base_sha===i.production_base_sha&&
+       binding.source_sha===i.source_sha)return name;
+  }
+  fail('wrong_release_binding');
+}
+const intentDigest=(profile='historical-finance')=>crypto.createHash('sha256')
+  .update(JSON.stringify(intentForProfile(profile))).digest('hex');
+function audience(challenge,profile='historical-finance') {
   need(typeof challenge==='string'&&HEX64.test(challenge),'invalid_challenge');
-  return 'urn:prhm:honartik:finance-owner:v1:'+challenge+':'+intentDigest();
+  return 'urn:prhm:honartik:finance-owner:v1:'+challenge+':'+intentDigest(profile);
 }
 function verifyProtectedEnvironment(environment,branches){
   need(environment?.name===W.environment,'environment_name');
@@ -63,8 +88,9 @@ function verifyProtectedEnvironment(environment,branches){
 }
 function verifyFinanceOwnerIdentity({
   token,jwks,environment,branches,run,challenge,expectedWorkflowSha,
-  nowSec=Math.floor(Date.now()/1000)
+  nowSec=Math.floor(Date.now()/1000),profile='historical-finance'
 }){
+  const intent=intentForProfile(profile);
   need(typeof expectedWorkflowSha==='string'&&HEX40.test(expectedWorkflowSha),
        'workflow_sha_unpinned');
   need(Number.isSafeInteger(nowSec)&&nowSec>0,'invalid_clock');
@@ -78,7 +104,7 @@ function verifyFinanceOwnerIdentity({
   need(key.asymmetricKeyType==='rsa'&&
     crypto.verify('RSA-SHA256',signed,key,signature),
     'jwt_signature_invalid');
-  need(claims.iss===G.issuer&&claims.aud===audience(challenge),
+  need(claims.iss===G.issuer&&claims.aud===audience(challenge,profile),
     'wrong_issuer_or_release_intent');
   need(claims.repository===G.owner+'/'+G.repo&&
     str(claims.repository_id)===W.repositoryId&&
@@ -119,10 +145,10 @@ function verifyFinanceOwnerIdentity({
     'official_run_not_pinned');
   const result=Object.freeze({
     schema:'prhm.honartik.finance-owner-identity-evidence.v1',
-    intent_digest:intentDigest(),
-    operation:INTENT.operation,project:INTENT.project,
-    production_base_sha:INTENT.production_base_sha,
-    source_sha:INTENT.source_sha,
+    intent_digest:intentDigest(profile),
+    operation:intent.operation,project:intent.project,
+    production_base_sha:intent.production_base_sha,
+    source_sha:intent.source_sha,
     github_signature_verified:true,
     owner_identity_verified:true,
     environment_main_only_verified:true,
@@ -163,7 +189,7 @@ function httpsJson(url,max=350000){
     req.on('error',reject);
   });
 }
-async function verifyFromOfficialGitHub({token,challenge,expectedWorkflowSha,nowSec}){
+async function verifyFromOfficialGitHub({token,challenge,expectedWorkflowSha,nowSec,profile='historical-finance'}){
   const raw=parseToken(token).claims;
   need((Number.isSafeInteger(raw.run_id)||
        typeof raw.run_id==='string'&&/^[0-9]{1,20}$/.test(raw.run_id))&&
@@ -177,11 +203,11 @@ async function verifyFromOfficialGitHub({token,challenge,expectedWorkflowSha,now
     httpsJson(base+'/environments/'+W.environment+'/deployment-branch-policies')
   ]);
   return verifyFinanceOwnerIdentity({
-    token,jwks,run,environment,branches,challenge,expectedWorkflowSha,nowSec
+    token,jwks,run,environment,branches,challenge,expectedWorkflowSha,nowSec,profile
   });
 }
 module.exports=Object.freeze({
-  INTENT,W,intentDigest,audience,verifyProtectedEnvironment,
+  INTENT,TICKET_SECURITY_INTENT,W,intentForProfile,profileForBinding,intentDigest,audience,verifyProtectedEnvironment,
   verifyFinanceOwnerIdentity,verifyFromOfficialGitHub,
   proofVerifiedInProcess:(proof)=>verifiedProofs.has(proof),
   ROOT_EXECUTION_EXPORTED:false,
