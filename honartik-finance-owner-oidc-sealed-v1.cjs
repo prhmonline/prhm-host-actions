@@ -18,7 +18,8 @@ async function main(){
     'owner_workflow_context');
   const challenge=process.env.HONARTIK_FINANCE_CHALLENGE;
   const pub=process.env.HONARTIK_FINANCE_TRANSPORT_PUB_B64;
-  const aud=audience(challenge);
+  const profile=process.env.HONARTIK_FINANCE_RELEASE_PROFILE||'historical-finance';
+  const aud=audience(challenge,profile);
   parseServerPublic(pub);
   const url=new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL||'');
   need(isTrustedGitHubOIDCRuntimeHost(url),'oidc_endpoint_untrusted');

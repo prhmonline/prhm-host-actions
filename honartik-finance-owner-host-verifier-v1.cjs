@@ -51,12 +51,15 @@ function config(){
   const obj=JSON.parse(rootFile(CONFIG));
   need(Object.keys(obj).sort().join(',')==='expected_workflow_sha,installed_source_sha,operation,production_base_sha,source_sha',
       'unrecognized_config');
-  need(obj.operation===gate.INTENT.operation&&
-       obj.production_base_sha===gate.INTENT.production_base_sha&&
-       obj.source_sha===gate.INTENT.source_sha&&
-       HEX40.test(obj.expected_workflow_sha)&&
-       HEX40.test(obj.installed_source_sha),'wrong_release_binding');
-  return obj;
+  return validateConfigBinding(obj);
+}
+function validateConfigBinding(obj){
+  need(obj&&Object.keys(obj).sort().join(',')==='expected_workflow_sha,installed_source_sha,operation,production_base_sha,source_sha',
+       'unrecognized_config');
+  need(typeof obj.expected_workflow_sha==='string'&&HEX40.test(obj.expected_workflow_sha)&&
+       typeof obj.installed_source_sha==='string'&&HEX40.test(obj.installed_source_sha),'wrong_release_binding');
+  const profile=gate.profileForBinding(obj);
+  return Object.freeze({...obj,profile});
 }
 function stateDirs(){
   rootDir(STATE);
@@ -75,6 +78,8 @@ function createChallenge(){
     created_at:Math.floor(Date.now()/1000),
     expires_at:Math.floor(Date.now()/1000)+600,
     expected_workflow_sha:c.expected_workflow_sha,
+    release_profile:c.profile,
+    intent_digest:gate.intentDigest(c.profile),
     private_pkcs8_der_b64:keys.privateKey.export({
       format:'der',type:'pkcs8'
     }).toString('base64')
@@ -89,8 +94,9 @@ function createChallenge(){
     fs.constants.O_RDONLY|fs.constants.O_DIRECTORY|fs.constants.O_NOFOLLOW);
   try{fs.fsyncSync(dirFd)}finally{fs.closeSync(dirFd)}
   return {
-    operation:gate.INTENT.operation,
+    operation:c.operation,
     source_sha:c.source_sha,production_base_sha:c.production_base_sha,
+    release_profile:c.profile,
     challenge:nonce,
     host_transport_x25519_public_key_b64:keys.publicKey.export({
       format:'der',type:'spki'
@@ -143,6 +149,7 @@ async function consumeChallenge(nonce){
   const raw=JSON.parse(rootFile(path.join(STATE,'pending',nonce+'.json'),10000));
   need(raw.schema==='prhm.honartik.finance-owner-pending.v1'&&
        raw.challenge===nonce&&raw.expected_workflow_sha===c.expected_workflow_sha&&
+       raw.release_profile===c.profile&&raw.intent_digest===gate.intentDigest(c.profile)&&
        Number.isSafeInteger(raw.created_at)&&Number.isSafeInteger(raw.expires_at)&&
        raw.created_at<=now+5&&raw.expires_at>now&&
        raw.expires_at-raw.created_at<=600,'expired_or_wrong_challenge');
@@ -167,7 +174,7 @@ async function consumeChallenge(nonce){
   // wrong repo/actor, wrong workflow SHA, incorrect nonce and expired JWT.
   const proof=gate.verifyFinanceOwnerIdentity({
     token,jwks,environment:env,branches,run,challenge:nonce,
-    expectedWorkflowSha:c.expected_workflow_sha,nowSec:now
+    expectedWorkflowSha:c.expected_workflow_sha,nowSec:now,profile:c.profile
   });
   const consumed=fence.consumeVerifiedFinanceIdentity(proof,{
     directory:path.join(STATE,'consumed'),trustedUid:0
@@ -175,8 +182,9 @@ async function consumeChallenge(nonce){
   need(consumed.consumed===true&&consumed.finance_release_authorized===false,
        'invalid_consumption');
   return {
-    operation:gate.INTENT.operation,
+    operation:c.operation,
     source_sha:c.source_sha,production_base_sha:c.production_base_sha,
+    release_profile:c.profile,
     owner_identity_verified:true,
     one_use_consumed:true,run_id:proof.run_id,
     root_verifier_only:true,finance_release_authorized:false,
@@ -194,7 +202,7 @@ async function main(){
 }
 module.exports=Object.freeze({
   STATE,CONFIG,createChallenge,consumeChallenge,
-  rootFile,rootDir,githubJSON,ROOT_RELEASE_EXPORTED:false,
+  rootFile,rootDir,githubJSON,validateConfigBinding,ROOT_RELEASE_EXPORTED:false,
   DEPLOY_AUTHORIZED:false
 });
 if(require.main===module){

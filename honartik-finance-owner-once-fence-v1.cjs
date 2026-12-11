@@ -14,11 +14,13 @@ const fail=(s)=>{throw Error('honartik_finance_owner_fence_'+s)};
 function consumeVerifiedFinanceIdentity(proof,{directory=LEDGER,trustedUid=0}={}){
   if(!gate.proofVerifiedInProcess(proof))
     fail('not_verified_in_this_process');
+  const profile=gate.profileForBinding(proof);
+  const intent=gate.intentForProfile(profile);
   if(proof.schema!=='prhm.honartik.finance-owner-identity-evidence.v1'||
-     proof.intent_digest!==gate.intentDigest()||
-     proof.operation!==gate.INTENT.operation||
-     proof.production_base_sha!==gate.INTENT.production_base_sha||
-     proof.source_sha!==gate.INTENT.source_sha||
+     proof.intent_digest!==gate.intentDigest(profile)||
+     proof.operation!==intent.operation||
+     proof.production_base_sha!==intent.production_base_sha||
+     proof.source_sha!==intent.source_sha||
      !SHA64.test(proof.jti_sha256)||!SHA64.test(proof.challenge_sha256)||
      !/^[0-9]{1,20}$/.test(proof.run_id)||
      proof.finance_release_authorized!==false||
@@ -44,7 +46,7 @@ function consumeVerifiedFinanceIdentity(proof,{directory=LEDGER,trustedUid=0}={}
       fail('receipt_not_private');
     fs.writeFileSync(fd,JSON.stringify({
       schema:'prhm.honartik.finance-owner-identity-consumed.v1',
-      operation:gate.INTENT.operation,
+      operation:intent.operation,
       intent_digest:proof.intent_digest,
       source_sha:proof.source_sha,
       production_base_sha:proof.production_base_sha,
