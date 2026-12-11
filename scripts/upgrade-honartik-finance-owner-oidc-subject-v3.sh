@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Finance owner identity-only v3: exact GitHub OIDC subject compatibility.
+# Explicit ticket-print-security upgrade from the verified installed v3.
+# Both modes remain identity-only; neither supplies deployment admission.
 # Never executes a finance release, changes sudo, alters the wallet or
 # deletes a pending/inbox/consumed proof.
 set -Eeuo pipefail
@@ -7,14 +9,34 @@ umask 077
 [[ "$EUID" -eq 0 && "$(hostname -f)" == 'prhm-production.prhm.ir' ]] || {
  echo 'FINANCE_SUBJECT_UPGRADE=BLOCKED root_host';exit 11;
 }
-PIN="$INSTALL_SOURCE_SHA"
-PREV=133d51f0b9a4d6cb2c8385414a3b5f400ba26003
-OLD_WORKFLOW=10efc3fd5ca274ca718204dc821ccae8531a8599
+PIN="${INSTALL_SOURCE_SHA:?reviewed merged main SHA required}"
+PROFILE="${1:-historical-finance}"
+[[ $# -le 1 ]] || exit 12
+case "$PROFILE" in
+ historical-finance)
+  PREV=133d51f0b9a4d6cb2c8385414a3b5f400ba26003
+  OLD_WORKFLOW=10efc3fd5ca274ca718204dc821ccae8531a8599
+  OLD_IDENTITY_HASH=552f1d5bbedf298308ff217764235d273d3b66af799986861ae40646fb82f601
+  LIVE_BASE=4ac602e874a128c3328f27f3dab473857512cdbf
+  ;;
+ ticket-print-security)
+  PREV=4410fc559c15690e7cdaa68884f9bda642e68dbe
+  OLD_WORKFLOW="$PREV"
+  OLD_IDENTITY_HASH=dd84608760c374ad95f1056ac9f2dd27e22b52c46f4943fbfc567e7196bb556c
+  LIVE_BASE=d9993843ed27a78975d4d04be541f9b9e59cb92f
+  ;;
+ *) echo 'FINANCE_SUBJECT_UPGRADE=BLOCKED unknown_profile'; exit 12 ;;
+esac
 [[ "$PIN" =~ ^[a-f0-9]{40}$ && "$PIN" != "$PREV" ]] || exit 12
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd -P)"
 [[ -d "$ROOT/.git" &&
    "$(git -c safe.directory="$ROOT" -C "$ROOT" rev-parse HEAD)" == "$PIN" &&
    -z "$(git -c safe.directory="$ROOT" -C "$ROOT" status --porcelain --untracked-files=all)" ]] || exit 13
+# Never install the new security profile from a PR checkout.
+if [[ "$PROFILE" == ticket-print-security ]]; then
+  MAIN_PIN="$(git ls-remote --exit-code https://github.com/prhmonline/prhm-host-actions.git refs/heads/main | cut -f1)"
+  [[ "$MAIN_PIN" == "$PIN" ]] || { echo 'FINANCE_SUBJECT_UPGRADE=BLOCKED not_official_main'; exit 13; }
+fi
 STATE=/var/lib/prhm-honartik-finance-owner
 CFG=/etc/prhm-honartik-finance-owner/identity.json
 PARENT=/opt/prhm-honartik-finance-owner/releases
@@ -22,8 +44,14 @@ OLD="$PARENT/$PREV"
 TARGET="$PARENT/$PIN"
 [[ -d "$OLD" && ! -e "$TARGET" && ! -L "$TARGET" &&
    -f "$CFG" && ! -L "$CFG" ]] || exit 14
-test "$(sha256sum "$OLD/honartik-finance-owner-oidc-identity-v1.cjs" | awk '{print $1}')" = 552f1d5bbedf298308ff217764235d273d3b66af799986861ae40646fb82f601
+test "$(sha256sum "$OLD/honartik-finance-owner-oidc-identity-v1.cjs" | awk '{print $1}')" = "$OLD_IDENTITY_HASH"
 test "$(sha256sum "$OLD/honartik-finance-owner-host-verifier-v1.cjs" | awk '{print $1}')" = 335cc47140dd7b417551c3a6a49866df04d07eef9a0524309456cd0d9d08efb0
+if [[ "$PROFILE" == ticket-print-security ]]; then
+  test "$(sha256sum "$OLD/honartik-finance-owner-once-fence-v1.cjs" | awk '{print $1}')" = 299246620d8e4c0029a46faaf90ae49d76b9a70f2a2e11d16669b8f50aaeed4d
+  test "$(sha256sum "$OLD/universal-owner-oidc-sealed-transport-v1.cjs" | awk '{print $1}')" = 19cf410329fa8e8e67c77a615eeb581c02104ef6e1bedb70dacc0aff00ea1f51
+  test "$(sha256sum "$OLD/universal-owner-oidc-recovery-gate-v1.cjs" | awk '{print $1}')" = cc920357a7190cae1e4e6f77527e0519e440ea3b83dd686c531fadffba08eb5f
+  test "$(sha256sum "$OLD/universal-installer-backup-only-native-contract-v1.cjs" | awk '{print $1}')" = 7cc9f6ca9c5ed9ddb327b85eec4a8f5b5552add066393bf06bba4c3c713aaa4e
+fi
 for d in "$STATE" "$STATE/pending" "$STATE/inbox" "$STATE/consumed" /etc/prhm-honartik-finance-owner;do
  [[ -d "$d" && ! -L "$d" ]] || exit 15
  test "$(stat -Lc '%u:%g:%a' "$d")" = '0:0:700'
@@ -67,7 +95,23 @@ if(Object.keys(c).sort().join(',')!=='expected_workflow_sha,installed_source_sha
  c.source_sha!=='d1a64e640c9c2cf4788d55566c17728be5813941')
  process.exit(23);
 NODE
-test "$(git -C /home/honartik/domains/dashboard.honartik.ir/public_html rev-parse HEAD)" = 4ac602e874a128c3328f27f3dab473857512cdbf
+test "$(git -C /home/honartik/domains/dashboard.honartik.ir/public_html rev-parse HEAD)" = "$LIVE_BASE"
+if [[ "$PROFILE" == ticket-print-security ]]; then
+  test -z "$(git -C /home/honartik/domains/dashboard.honartik.ir/public_html status --porcelain --untracked-files=no)"
+  node - "$ROOT" <<'NODE'
+const gate=require(process.argv[2]+'/honartik-finance-owner-oidc-identity-v1.cjs');
+const i=gate.TICKET_SECURITY_INTENT;
+if(gate.PRODUCTION_AUTHORIZED!==false || gate.ROOT_EXECUTION_EXPORTED!==false ||
+   i.operation!=='honartik_back.production.finance_release' ||
+   i.production_base_sha!=='d9993843ed27a78975d4d04be541f9b9e59cb92f' ||
+   i.source_sha!=='89cd0b36fb4e73f90c7a7de34279d76c60348cf5' ||
+   i.paired_frontend_sha!=='b9aa33cc4c997513e614b2a030427baef16ba9e5' ||
+   i.source_review_gate_sha!=='3dcf4bb7c867d15d4bd6581d6ecfc39f5c4dd332' ||
+   i.allowed_schema_migrations!==0 || !i.isolated_restore_required ||
+   !i.signed_release_attestation_required || !i.rollback_required)
+  process.exit(24);
+NODE
+fi
 test ! -e /etc/honartik/iticket-wallet.enabled
 test ! -e /etc/honartik/iticket-auto-compensation.enabled
 install -d -m 0755 -o root -g root "$TARGET"
@@ -81,12 +125,31 @@ AUDIT=/root/prhm-dev/audit
 BACKUP=$(mktemp "$AUDIT/honartik-finance-subject-config.XXXXXXXX")
 chmod 0600 "$BACKUP"
 cp -p "$CFG" "$BACKUP"
-node - "$CFG" "$PIN" <<'NODE'
+node - "$CFG" "$PIN" "$PROFILE" "$TARGET" "$BACKUP" "$STATE" <<'NODE'
 const fs=require('fs'),path=require('path');
-const file=process.argv[2],pin=process.argv[3];
-const c=JSON.parse(fs.readFileSync(file));
+const [file,pin,profile,target,backup,state]=process.argv.slice(2);
+const before=fs.readFileSync(file);
+if(!before.equals(fs.readFileSync(backup)))process.exit(25);
+const c=JSON.parse(before);
+if(profile==='ticket-print-security'){
+ const pending=path.join(state,'pending');
+ const now=Math.floor(Date.now()/1000);
+ for(const entry of fs.readdirSync(pending)){
+  const p=path.join(pending,entry),st=fs.lstatSync(p);
+  if(!st.isFile()||st.isSymbolicLink()||st.uid!==0||(st.mode&0o777)!==0o600)process.exit(26);
+  const rec=JSON.parse(fs.readFileSync(p,'utf8'));
+  if(!Number.isSafeInteger(rec.expires_at)||rec.expires_at>now)process.exit(26);
+ }
+ c.production_base_sha='d9993843ed27a78975d4d04be541f9b9e59cb92f';
+ c.source_sha='89cd0b36fb4e73f90c7a7de34279d76c60348cf5';
+}
 c.installed_source_sha=pin;
 c.expected_workflow_sha=pin;
+if(profile==='ticket-print-security'){
+ const v=require(target+'/honartik-finance-owner-host-verifier-v1.cjs');
+ if(v.DEPLOY_AUTHORIZED!==false||v.ROOT_RELEASE_EXPORTED!==false||
+    v.validateConfigBinding(c).profile!==profile)process.exit(27);
+}
 const temp=file+'.subject-next';
 const fd=fs.openSync(temp,fs.constants.O_CREAT|fs.constants.O_EXCL|
   fs.constants.O_WRONLY|fs.constants.O_NOFOLLOW,0o600);
@@ -98,7 +161,7 @@ try{fs.fsyncSync(d)}finally{fs.closeSync(d)}
 NODE
 test "$(stat -Lc '%u:%g:%a' "$CFG")" = '0:0:600'
 test "$(find "$STATE/consumed" -maxdepth 1 -type f | wc -l)" = "$RECEIPTS_BEFORE"
-echo "FINANCE_OWNER_SUBJECT_VERIFIER_UPGRADE=PASS sha=$PIN"
+echo "FINANCE_OWNER_SUBJECT_VERIFIER_UPGRADE=PASS sha=$PIN profile=$PROFILE"
 echo "PREVIOUS_CONFIG_BACKUP=$BACKUP"
 echo 'OWNER_PROOFS_IN_LEDGER_PRESERVED=TRUE'
 echo 'FINANCE_RELEASE_AUTHORIZED=FALSE'
