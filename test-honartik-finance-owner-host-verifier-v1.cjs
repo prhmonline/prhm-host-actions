@@ -128,3 +128,18 @@ test('native checkout root binding requires the exact pair and still has no depl
   assert.equal(c.DEPLOY_AUTHORIZED,false);
   assert.equal(c.ROOT_RELEASE_EXPORTED,false);
 });
+
+test('native identity upgrade stays on official main and preserves the replay ledger',()=>{
+  const path=require('node:path');
+  const fs=require('node:fs');
+  const {execFileSync}=require('node:child_process');
+  const file=path.join(__dirname,'scripts/upgrade-honartik-finance-owner-oidc-subject-v3.sh');
+  execFileSync('bash',['-n',file]);
+  const s=fs.readFileSync(file,'utf8');
+  assert.match(s,/one-native-checkout\)/);
+  assert.match(s,/8283e83b453947fa7cc1a94f1b70772ecb0b1eb0/);
+  assert.match(s,/MAIN_PIN/);
+  assert.match(s,/ACTIVE_OWNER_CHALLENGES=0/);
+  assert.match(s,/OWNER_PROOFS_IN_LEDGER_PRESERVED=TRUE/);
+  assert.match(s,/FINANCE_RELEASE_AUTHORIZED=FALSE/);
+});
