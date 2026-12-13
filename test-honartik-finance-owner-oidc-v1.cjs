@@ -297,3 +297,41 @@ test('ticket security identity preserves the global one-use receipt fence',()=>{
     assert.equal(fs.readdirSync(dir).length,1);
   }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
+
+test('native checkout identity pins exact pair and distinct audience, never grants cutover',()=>{
+  const profile='one-native-checkout', i=gate.NATIVE_CHECKOUT_INTENT;
+  assert.ok(Object.isFrozen(i));
+  assert.equal(i.production_base_sha,'7b1d93013baae09c442fc0a74a8a7d54fff3c317');
+  assert.equal(i.source_sha,'6bca1ec06f93ef29dc11eb690d844ddac2019cd0');
+  assert.equal(i.paired_frontend_base_sha,'8a43bc490f1742692bdaaa5cc36cf8737e903f61');
+  assert.equal(i.paired_frontend_sha,'ef826993c153e645ad9b364dbb3466910681dabb');
+  assert.equal(i.source_review_gate_sha,'f050ce4497bf7cbaebd886b7bac9b0cbf8fea38b');
+  assert.equal(i.reviewed_delta_file_count,5);
+  assert.equal(i.allowed_schema_migrations,0);
+  assert.equal(i.isolated_restore_required,true);
+  assert.equal(i.owner_funded_real_payment_test_included,false);
+  assert.equal(gate.profileForBinding(i),profile);
+  assert.throws(()=>gate.profileForBinding({...i,source_sha:'f'.repeat(40)}),/wrong_release_binding/);
+  assert.throws(()=>gate.profileForBinding({...i,production_base_sha:gate.INTENT.production_base_sha}),/wrong_release_binding/);
+  const token=jwt({...claims,aud:gate.audience(challenge,profile)});
+  const proof=valid({profile,token});
+  assert.equal(proof.source_sha,i.source_sha);
+  assert.equal(proof.intent_digest,gate.intentDigest(profile));
+  assert.equal(proof.finance_release_authorized,false);
+  assert.equal(proof.protected_restore_verified,false);
+  assert.equal(proof.production_mutated,false);
+  for(const old of ['historical-finance','ticket-print-security']){
+    assert.notEqual(gate.intentDigest(profile),gate.intentDigest(old));
+    rejected('wrong_issuer_or_release_intent',{profile:old,token});
+    rejected('wrong_issuer_or_release_intent',{profile,token:jwt({...claims,aud:gate.audience(challenge,old)})});
+  }
+  rejected('workflow_claims_mismatch',{profile,token:jwt({...claims,aud:gate.audience(challenge,profile),actor_id:'999'})});
+  rejected('environment_admin_bypass_enabled',{profile,token,environment:{...env,can_admins_bypass:true}});
+  const dir=makeLedger();
+  try{
+    assert.throws(()=>fence.consumeVerifiedFinanceIdentity({...proof},{directory:dir,trustedUid:process.getuid()}),/not_verified_in_this_process/);
+    const receipt=fence.consumeVerifiedFinanceIdentity(proof,{directory:dir,trustedUid:process.getuid()});
+    assert.equal(receipt.finance_release_authorized,false);
+    assert.throws(()=>fence.consumeVerifiedFinanceIdentity(valid({profile,token}),{directory:dir,trustedUid:process.getuid()}),/replayed_owner_proof/);
+  }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});

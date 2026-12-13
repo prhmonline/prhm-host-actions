@@ -117,3 +117,14 @@ test('root configuration admits only immutable exact binding pairs, not caller-s
   assert.throws(()=>c.validateConfigBinding({...cfg,source_sha:'f'.repeat(40)}),/wrong_release_binding/);
   assert.throws(()=>c.validateConfigBinding({...cfg,expected_workflow_sha:'bad'}),/wrong_release_binding/);
 });
+
+test('native checkout root binding requires the exact pair and still has no deployment authority',()=>{
+  const i=gate.NATIVE_CHECKOUT_INTENT;
+  const cfg={operation:i.operation,production_base_sha:i.production_base_sha,source_sha:i.source_sha,expected_workflow_sha:'a'.repeat(40),installed_source_sha:'b'.repeat(40)};
+  assert.equal(c.validateConfigBinding(cfg).profile,'one-native-checkout');
+  assert.throws(()=>c.validateConfigBinding({...cfg,source_sha:'f'.repeat(40)}),/wrong_release_binding/);
+  assert.throws(()=>c.validateConfigBinding({...cfg,production_base_sha:gate.INTENT.production_base_sha}),/wrong_release_binding/);
+  assert.throws(()=>c.validateConfigBinding({...cfg,profile:'one-native-checkout'}),/unrecognized_config/);
+  assert.equal(c.DEPLOY_AUTHORIZED,false);
+  assert.equal(c.ROOT_RELEASE_EXPORTED,false);
+});
