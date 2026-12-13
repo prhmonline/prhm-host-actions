@@ -47,6 +47,16 @@ const NATIVE_CHECKOUT_INTENT=Object.freeze({
   release_scope:'one_native_checkout',
   source_review_gate_sha:'f050ce4497bf7cbaebd886b7bac9b0cbf8fea38b'
 });
+// Exact codec intent, distinct operation and digest; never a cutover permit.
+const V16_CODEC_INTENT=Object.freeze({
+  ...INTENT,
+  operation:'honartik_back.production.codec_release',
+  production_base_sha:'6bca1ec06f93ef29dc11eb690d844ddac2019cd0',
+  source_sha:'b44b064eb6947773697d99555f9880bfb8c36bca',
+  reviewed_delta_file_count:5,
+  release_scope:'v16_codec',
+  source_review_gate_sha:'961fa0b45fbd0ef1975c826c05d9665364fc81e1'
+});
 const W=Object.freeze({
   environment:'honartik-finance-production',
   workflowPath:'.github/workflows/honartik-finance-owner-approval-oidc-v1.yml',
@@ -66,10 +76,11 @@ function intentForProfile(profile='historical-finance'){
   if(profile==='historical-finance')return INTENT;
   if(profile==='ticket-print-security')return TICKET_SECURITY_INTENT;
   if(profile==='one-native-checkout')return NATIVE_CHECKOUT_INTENT;
+  if(profile==='v16-codec')return V16_CODEC_INTENT;
   fail('unknown_release_profile');
 }
 function profileForBinding(binding){
-  for(const name of ['historical-finance','ticket-print-security','one-native-checkout']){
+  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec']){
     const i=intentForProfile(name);
     if(binding?.operation===i.operation&&
        binding.production_base_sha===i.production_base_sha&&
@@ -219,7 +230,7 @@ async function verifyFromOfficialGitHub({token,challenge,expectedWorkflowSha,now
   });
 }
 module.exports=Object.freeze({
-  INTENT,TICKET_SECURITY_INTENT,NATIVE_CHECKOUT_INTENT,W,intentForProfile,profileForBinding,intentDigest,audience,verifyProtectedEnvironment,
+  INTENT,TICKET_SECURITY_INTENT,NATIVE_CHECKOUT_INTENT,V16_CODEC_INTENT,W,intentForProfile,profileForBinding,intentDigest,audience,verifyProtectedEnvironment,
   verifyFinanceOwnerIdentity,verifyFromOfficialGitHub,
   proofVerifiedInProcess:(proof)=>verifiedProofs.has(proof),
   ROOT_EXECUTION_EXPORTED:false,
