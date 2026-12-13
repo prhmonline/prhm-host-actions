@@ -143,3 +143,14 @@ test('native identity upgrade stays on official main and preserves the replay le
   assert.match(s,/OWNER_PROOFS_IN_LEDGER_PRESERVED=TRUE/);
   assert.match(s,/FINANCE_RELEASE_AUTHORIZED=FALSE/);
 });
+
+test('codec verifier binds only distinct exact operation and source pair',()=>{
+  const i=gate.V16_CODEC_INTENT;
+  const cfg={operation:i.operation,production_base_sha:i.production_base_sha,source_sha:i.source_sha,expected_workflow_sha:'a'.repeat(40),installed_source_sha:'b'.repeat(40)};
+  assert.equal(c.validateConfigBinding(cfg).profile,'v16-codec');
+  for(const change of [{operation:gate.INTENT.operation},{source_sha:gate.NATIVE_CHECKOUT_INTENT.source_sha},{production_base_sha:gate.NATIVE_CHECKOUT_INTENT.production_base_sha}]){
+    assert.throws(()=>c.validateConfigBinding({...cfg,...change}),/wrong_release_binding/);
+  }
+  assert.equal(c.DEPLOY_AUTHORIZED,false);
+  assert.equal(c.ROOT_RELEASE_EXPORTED,false);
+});
