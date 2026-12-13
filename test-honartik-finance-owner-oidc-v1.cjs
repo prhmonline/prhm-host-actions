@@ -355,3 +355,29 @@ test('codec owner intent has exact pair and independent audience, no deployment 
   assert.equal(gate.PRODUCTION_AUTHORIZED,false);
   assert.equal(gate.ROOT_EXECUTION_EXPORTED,false);
 });
+
+test('codec signed identity rejects old audiences and consumes once only',()=>{
+  const profile='v16-codec',i=gate.V16_CODEC_INTENT;
+  const token=jwt({...claims,aud:gate.audience(challenge,profile)});
+  const proof=valid({profile,token});
+  assert.equal(proof.operation,i.operation);
+  assert.equal(proof.source_sha,i.source_sha);
+  assert.equal(proof.finance_release_authorized,false);
+  assert.equal(proof.protected_restore_verified,false);
+  for(const old of ['historical-finance','ticket-print-security','one-native-checkout']){
+    rejected('wrong_issuer_or_release_intent',{profile:old,token});
+    rejected('wrong_issuer_or_release_intent',{profile,token:jwt({...claims,aud:gate.audience(challenge,old)})});
+  }
+  rejected('workflow_claims_mismatch',{profile,token:jwt({...claims,aud:gate.audience(challenge,profile),actor_id:'999'})});
+  rejected('environment_admin_bypass_enabled',{profile,token,environment:{...env,can_admins_bypass:true}});
+  const dir=makeLedger();
+  try{
+    assert.throws(()=>fence.consumeVerifiedFinanceIdentity({...proof},{directory:dir,trustedUid:process.getuid()}),/not_verified_in_this_process/);
+    const receipt=fence.consumeVerifiedFinanceIdentity(proof,{directory:dir,trustedUid:process.getuid()});
+    assert.equal(receipt.finance_release_authorized,false);
+    const saved=JSON.parse(fs.readFileSync(path.join(dir,fs.readdirSync(dir)[0]),'utf8'));
+    assert.equal(saved.operation,i.operation);
+    assert.equal(saved.source_sha,i.source_sha);
+    assert.throws(()=>fence.consumeVerifiedFinanceIdentity(valid({profile,token}),{directory:dir,trustedUid:process.getuid()}),/replayed_owner_proof/);
+  }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
