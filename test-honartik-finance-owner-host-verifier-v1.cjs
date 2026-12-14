@@ -154,3 +154,32 @@ test('codec verifier binds only distinct exact operation and source pair',()=>{
   assert.equal(c.DEPLOY_AUTHORIZED,false);
   assert.equal(c.ROOT_RELEASE_EXPORTED,false);
 });
+
+test('theater verifier binds only distinct exact operation and source pair',()=>{
+  const i=gate.THEATER_RESERVATION_INTENT;
+  const cfg={operation:i.operation,production_base_sha:i.production_base_sha,source_sha:i.source_sha,expected_workflow_sha:'a'.repeat(40),installed_source_sha:'b'.repeat(40)};
+  assert.equal(c.validateConfigBinding(cfg).profile,'theater-reservation');
+  for(const change of [{operation:gate.V16_CODEC_INTENT.operation},{source_sha:gate.V16_CODEC_INTENT.source_sha},{production_base_sha:gate.V16_CODEC_INTENT.production_base_sha}]){
+    assert.throws(()=>c.validateConfigBinding({...cfg,...change}),/wrong_release_binding/);
+  }
+  assert.equal(c.DEPLOY_AUTHORIZED,false);
+  assert.equal(c.ROOT_RELEASE_EXPORTED,false);
+});
+
+test('theater identity upgrade preserves exact prior codec binding and official main fence',()=>{
+  const path=require('node:path');
+  const fs=require('node:fs');
+  const {execFileSync}=require('node:child_process');
+  const file=path.join(__dirname,'scripts/upgrade-honartik-finance-owner-oidc-subject-v3.sh');
+  execFileSync('bash',['-n',file]);
+  const s=fs.readFileSync(file,'utf8');
+  assert.match(s,/theater-reservation\)/);
+  assert.match(s,/ceb9dd543e1f1b861c982a9f4c2e09a76e3bd0c9/);
+  assert.match(s,/13f4b2a95c81efe28048aef7d070680b0afca987094c36310493725d5804a79f/);
+  assert.match(s,/honartik_back\.production\.theater_reservation_release/);
+  assert.match(s,/0f7935ad6b4eae66692ef23d224f5624cd8be769/);
+  assert.match(s,/MAIN_PIN/);
+  assert.match(s,/ACTIVE_OWNER_CHALLENGES=0/);
+  assert.match(s,/OWNER_PROOFS_IN_LEDGER_PRESERVED=TRUE/);
+  assert.match(s,/FINANCE_RELEASE_AUTHORIZED=FALSE/);
+});

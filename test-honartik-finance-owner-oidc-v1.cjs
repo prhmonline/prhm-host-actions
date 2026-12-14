@@ -381,3 +381,49 @@ test('codec signed identity rejects old audiences and consumes once only',()=>{
     assert.throws(()=>fence.consumeVerifiedFinanceIdentity(valid({profile,token}),{directory:dir,trustedUid:process.getuid()}),/replayed_owner_proof/);
   }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
+
+test('theater owner intent has exact pair and independent audience, no deployment authority',()=>{
+  const profile='theater-reservation', i=gate.THEATER_RESERVATION_INTENT;
+  assert.equal(i.operation,'honartik_back.production.theater_reservation_release');
+  assert.equal(i.production_base_sha,'b44b064eb6947773697d99555f9880bfb8c36bca');
+  assert.equal(i.source_sha,'0f7935ad6b4eae66692ef23d224f5624cd8be769');
+  assert.equal(i.source_review_gate_sha,'96e07dac2d0c7175d3a7a613d3a9bfb44a5c794e');
+  assert.equal(i.reviewed_delta_file_count,4);
+  assert.equal(i.allowed_schema_migrations,0);
+  assert.equal(i.isolated_restore_required,true);
+  assert.equal(i.rollback_required,true);
+  assert.equal(gate.profileForBinding(i),profile);
+  for(const old of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec']){
+    assert.notEqual(gate.intentDigest(profile),gate.intentDigest(old));
+  }
+  assert.throws(()=>gate.profileForBinding({...i,operation:gate.INTENT.operation}),/wrong_release_binding/);
+  assert.throws(()=>gate.profileForBinding({...i,source_sha:'f'.repeat(40)}),/wrong_release_binding/);
+  assert.equal(gate.PRODUCTION_AUTHORIZED,false);
+  assert.equal(gate.ROOT_EXECUTION_EXPORTED,false);
+});
+
+test('theater signed identity rejects old audiences and consumes once only',()=>{
+  const profile='theater-reservation',i=gate.THEATER_RESERVATION_INTENT;
+  const token=jwt({...claims,aud:gate.audience(challenge,profile)});
+  const proof=valid({profile,token});
+  assert.equal(proof.operation,i.operation);
+  assert.equal(proof.source_sha,i.source_sha);
+  assert.equal(proof.finance_release_authorized,false);
+  assert.equal(proof.protected_restore_verified,false);
+  for(const old of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec']){
+    rejected('wrong_issuer_or_release_intent',{profile:old,token});
+    rejected('wrong_issuer_or_release_intent',{profile,token:jwt({...claims,aud:gate.audience(challenge,old)})});
+  }
+  rejected('workflow_claims_mismatch',{profile,token:jwt({...claims,aud:gate.audience(challenge,profile),actor_id:'999'})});
+  rejected('environment_admin_bypass_enabled',{profile,token,environment:{...env,can_admins_bypass:true}});
+  const dir=makeLedger();
+  try{
+    assert.throws(()=>fence.consumeVerifiedFinanceIdentity({...proof},{directory:dir,trustedUid:process.getuid()}),/not_verified_in_this_process/);
+    const receipt=fence.consumeVerifiedFinanceIdentity(proof,{directory:dir,trustedUid:process.getuid()});
+    assert.equal(receipt.finance_release_authorized,false);
+    const saved=JSON.parse(fs.readFileSync(path.join(dir,fs.readdirSync(dir)[0]),'utf8'));
+    assert.equal(saved.operation,i.operation);
+    assert.equal(saved.source_sha,i.source_sha);
+    assert.throws(()=>fence.consumeVerifiedFinanceIdentity(valid({profile,token}),{directory:dir,trustedUid:process.getuid()}),/replayed_owner_proof/);
+  }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
