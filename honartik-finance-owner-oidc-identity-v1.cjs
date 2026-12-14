@@ -64,7 +64,7 @@ const P076_MIGRATION_INTENT=Object.freeze({
   source_sha:'6856859f431725843519fb2f0b1b6488c8120f32',
   reviewed_delta_file_count:20,
   release_scope:'p076_reservation_ownership_migrations',
-  source_review_gate_sha:'4961c3ea54f395ed8e4f8c1a949a4ee52b22c697',
+  source_review_gate_sha:'20657cb8406a445a1205374abb3fe70d8a02d807',
   allowed_schema_migrations:3,
   exact_schema_migrations:Object.freeze({
     'app/migrations/db/m261206_000001_add_reservation_allocation_owner.php':'c5e14a4d3379f23dcd32b04053a1483d85b6255b',

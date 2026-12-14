@@ -387,7 +387,7 @@ test('P076 exact migration identity binds three immutable blobs and never grants
   assert.equal(i.operation,'honartik_back.production.finance_release');
   assert.equal(i.production_base_sha,'b44b064eb6947773697d99555f9880bfb8c36bca');
   assert.equal(i.source_sha,'6856859f431725843519fb2f0b1b6488c8120f32');
-  assert.equal(i.source_review_gate_sha,'4961c3ea54f395ed8e4f8c1a949a4ee52b22c697');
+  assert.equal(i.source_review_gate_sha,'20657cb8406a445a1205374abb3fe70d8a02d807');
   assert.equal(i.allowed_schema_migrations,3);
   assert.equal(Object.keys(i.exact_schema_migrations).length,3);
   assert.ok(Object.isFrozen(i.exact_schema_migrations));
