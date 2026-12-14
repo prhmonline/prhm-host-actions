@@ -381,3 +381,41 @@ test('codec signed identity rejects old audiences and consumes once only',()=>{
     assert.throws(()=>fence.consumeVerifiedFinanceIdentity(valid({profile,token}),{directory:dir,trustedUid:process.getuid()}),/replayed_owner_proof/);
   }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
+
+test('P076 exact migration identity binds three immutable blobs and never grants deployment',()=>{
+  const profile='p076-reservation-ownership-migrations',i=gate.P076_MIGRATION_INTENT;
+  assert.equal(i.operation,'honartik_back.production.finance_release');
+  assert.equal(i.production_base_sha,'b44b064eb6947773697d99555f9880bfb8c36bca');
+  assert.equal(i.source_sha,'6856859f431725843519fb2f0b1b6488c8120f32');
+  assert.equal(i.source_review_gate_sha,'4961c3ea54f395ed8e4f8c1a949a4ee52b22c697');
+  assert.equal(i.allowed_schema_migrations,3);
+  assert.equal(Object.keys(i.exact_schema_migrations).length,3);
+  assert.ok(Object.isFrozen(i.exact_schema_migrations));
+  assert.ok(Object.isFrozen(i.fingerprint_transition));
+  assert.equal(i.reviewed_delta_file_count,20);
+  assert.equal(i.coordinated_database_source_rollback_required,true);
+  assert.equal(gate.profileForBinding(i),profile);
+  assert.throws(()=>gate.profileForBinding({...i,source_sha:'f'.repeat(40)}),/wrong_release_binding/);
+  assert.throws(()=>gate.profileForBinding({...i,production_base_sha:gate.INTENT.production_base_sha}),/wrong_release_binding/);
+  const token=jwt({...claims,aud:gate.audience(challenge,profile)});
+  const proof=valid({profile,token});
+  assert.equal(proof.source_sha,i.source_sha);
+  assert.equal(proof.intent_digest,gate.intentDigest(profile));
+  assert.equal(proof.finance_release_authorized,false);
+  assert.equal(proof.protected_restore_verified,false);
+  assert.equal(proof.production_mutated,false);
+  for(const old of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec']){
+    assert.notEqual(gate.intentDigest(profile),gate.intentDigest(old));
+    rejected('wrong_issuer_or_release_intent',{profile:old,token});
+    rejected('wrong_issuer_or_release_intent',{profile,token:jwt({...claims,aud:gate.audience(challenge,old)})});
+  }
+  rejected('workflow_claims_mismatch',{profile,token:jwt({...claims,aud:gate.audience(challenge,profile),actor_id:'999'})});
+  rejected('environment_admin_bypass_enabled',{profile,token,environment:{...env,can_admins_bypass:true}});
+  const dir=makeLedger();
+  try{
+    assert.throws(()=>fence.consumeVerifiedFinanceIdentity({...proof},{directory:dir,trustedUid:process.getuid()}),/not_verified_in_this_process/);
+    const receipt=fence.consumeVerifiedFinanceIdentity(proof,{directory:dir,trustedUid:process.getuid()});
+    assert.equal(receipt.finance_release_authorized,false);
+    assert.throws(()=>fence.consumeVerifiedFinanceIdentity(valid({profile,token}),{directory:dir,trustedUid:process.getuid()}),/replayed_owner_proof/);
+  }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
