@@ -154,3 +154,14 @@ test('codec verifier binds only distinct exact operation and source pair',()=>{
   assert.equal(c.DEPLOY_AUTHORIZED,false);
   assert.equal(c.ROOT_RELEASE_EXPORTED,false);
 });
+
+test('theater verifier binds only distinct exact operation and source pair',()=>{
+  const i=gate.THEATER_RESERVATION_INTENT;
+  const cfg={operation:i.operation,production_base_sha:i.production_base_sha,source_sha:i.source_sha,expected_workflow_sha:'a'.repeat(40),installed_source_sha:'b'.repeat(40)};
+  assert.equal(c.validateConfigBinding(cfg).profile,'theater-reservation');
+  for(const change of [{operation:gate.V16_CODEC_INTENT.operation},{source_sha:gate.V16_CODEC_INTENT.source_sha},{production_base_sha:gate.V16_CODEC_INTENT.production_base_sha}]){
+    assert.throws(()=>c.validateConfigBinding({...cfg,...change}),/wrong_release_binding/);
+  }
+  assert.equal(c.DEPLOY_AUTHORIZED,false);
+  assert.equal(c.ROOT_RELEASE_EXPORTED,false);
+});

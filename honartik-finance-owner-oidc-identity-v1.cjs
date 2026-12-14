@@ -57,6 +57,16 @@ const V16_CODEC_INTENT=Object.freeze({
   release_scope:'v16_codec',
   source_review_gate_sha:'961fa0b45fbd0ef1975c826c05d9665364fc81e1'
 });
+// Exact theater-only reservation intent; identity evidence, never cutover authority.
+const THEATER_RESERVATION_INTENT=Object.freeze({
+  ...INTENT,
+  operation:'honartik_back.production.theater_reservation_release',
+  production_base_sha:'b44b064eb6947773697d99555f9880bfb8c36bca',
+  source_sha:'0f7935ad6b4eae66692ef23d224f5624cd8be769',
+  reviewed_delta_file_count:4,
+  release_scope:'theater_reservation',
+  source_review_gate_sha:'96e07dac2d0c7175d3a7a613d3a9bfb44a5c794e'
+});
 const W=Object.freeze({
   environment:'honartik-finance-production',
   workflowPath:'.github/workflows/honartik-finance-owner-approval-oidc-v1.yml',
@@ -77,10 +87,11 @@ function intentForProfile(profile='historical-finance'){
   if(profile==='ticket-print-security')return TICKET_SECURITY_INTENT;
   if(profile==='one-native-checkout')return NATIVE_CHECKOUT_INTENT;
   if(profile==='v16-codec')return V16_CODEC_INTENT;
+  if(profile==='theater-reservation')return THEATER_RESERVATION_INTENT;
   fail('unknown_release_profile');
 }
 function profileForBinding(binding){
-  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec']){
+  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','theater-reservation']){
     const i=intentForProfile(name);
     if(binding?.operation===i.operation&&
        binding.production_base_sha===i.production_base_sha&&
@@ -230,7 +241,7 @@ async function verifyFromOfficialGitHub({token,challenge,expectedWorkflowSha,now
   });
 }
 module.exports=Object.freeze({
-  INTENT,TICKET_SECURITY_INTENT,NATIVE_CHECKOUT_INTENT,V16_CODEC_INTENT,W,intentForProfile,profileForBinding,intentDigest,audience,verifyProtectedEnvironment,
+  INTENT,TICKET_SECURITY_INTENT,NATIVE_CHECKOUT_INTENT,V16_CODEC_INTENT,THEATER_RESERVATION_INTENT,W,intentForProfile,profileForBinding,intentDigest,audience,verifyProtectedEnvironment,
   verifyFinanceOwnerIdentity,verifyFromOfficialGitHub,
   proofVerifiedInProcess:(proof)=>verifiedProofs.has(proof),
   ROOT_EXECUTION_EXPORTED:false,
