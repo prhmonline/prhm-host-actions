@@ -57,6 +57,27 @@ const V16_CODEC_INTENT=Object.freeze({
   release_scope:'v16_codec',
   source_review_gate_sha:'961fa0b45fbd0ef1975c826c05d9665364fc81e1'
 });
+// Exact P0.76 migration-bearing identity intent, source candidate only.
+const P076_MIGRATION_INTENT=Object.freeze({
+  ...INTENT,
+  production_base_sha:'b44b064eb6947773697d99555f9880bfb8c36bca',
+  source_sha:'6856859f431725843519fb2f0b1b6488c8120f32',
+  reviewed_delta_file_count:20,
+  release_scope:'p076_reservation_ownership_migrations',
+  source_review_gate_sha:'20657cb8406a445a1205374abb3fe70d8a02d807',
+  allowed_schema_migrations:3,
+  exact_schema_migrations:Object.freeze({
+    'app/migrations/db/m261206_000001_add_reservation_allocation_owner.php':'c5e14a4d3379f23dcd32b04053a1483d85b6255b',
+    'app/migrations/db/m261206_000002_reservation_reconciliation.php':'eced6e920ff0d9a8fd1bb83c7db16a2a54012bfb',
+    'app/migrations/db/m261206_000003_reservation_refund.php':'5ff68b4e3c8e6e564fcb7e891a2e33618ff922bc'
+  }),
+  fingerprint_transition:Object.freeze({
+    'app/modules/finance/addons/SamanGateway.php':Object.freeze(['a252d708c1d7639b49974286d9507b578be6fdc2','fdb724edfa9ebb6d3aa45b02f5cedb3025ee67ce']),
+    'app/modules/api/controllers/ReserveController.php':Object.freeze(['927bbcf558528e25904f7293efdfb909642ab9a4','a6da49b2a291c237f168cb5410f09017f1e34435'])
+  }),
+  coordinated_database_source_rollback_required:true,
+  sales_callback_worker_quiescence_required:true
+});
 const W=Object.freeze({
   environment:'honartik-finance-production',
   workflowPath:'.github/workflows/honartik-finance-owner-approval-oidc-v1.yml',
@@ -77,10 +98,11 @@ function intentForProfile(profile='historical-finance'){
   if(profile==='ticket-print-security')return TICKET_SECURITY_INTENT;
   if(profile==='one-native-checkout')return NATIVE_CHECKOUT_INTENT;
   if(profile==='v16-codec')return V16_CODEC_INTENT;
+  if(profile==='p076-reservation-ownership-migrations')return P076_MIGRATION_INTENT;
   fail('unknown_release_profile');
 }
 function profileForBinding(binding){
-  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec']){
+  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','p076-reservation-ownership-migrations']){
     const i=intentForProfile(name);
     if(binding?.operation===i.operation&&
        binding.production_base_sha===i.production_base_sha&&
@@ -230,7 +252,7 @@ async function verifyFromOfficialGitHub({token,challenge,expectedWorkflowSha,now
   });
 }
 module.exports=Object.freeze({
-  INTENT,TICKET_SECURITY_INTENT,NATIVE_CHECKOUT_INTENT,V16_CODEC_INTENT,W,intentForProfile,profileForBinding,intentDigest,audience,verifyProtectedEnvironment,
+  INTENT,TICKET_SECURITY_INTENT,NATIVE_CHECKOUT_INTENT,V16_CODEC_INTENT,P076_MIGRATION_INTENT,W,intentForProfile,profileForBinding,intentDigest,audience,verifyProtectedEnvironment,
   verifyFinanceOwnerIdentity,verifyFromOfficialGitHub,
   proofVerifiedInProcess:(proof)=>verifiedProofs.has(proof),
   ROOT_EXECUTION_EXPORTED:false,
