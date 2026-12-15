@@ -381,3 +381,34 @@ test('codec signed identity rejects old audiences and consumes once only',()=>{
     assert.throws(()=>fence.consumeVerifiedFinanceIdentity(valid({profile,token}),{directory:dir,trustedUid:process.getuid()}),/replayed_owner_proof/);
   }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
+
+test('event-index-v3 exact identity and cross-profile rejection',()=>{
+  const profile='event-index-v3';
+  const intent=gate.intentForProfile(profile);
+  assert.equal(intent.operation,'honartik_back.production.event_index_v3_release');
+  assert.equal(intent.source_sha,'6b519c66d5a0c22c4147ca00395232d9cc3f0d62');
+  assert.equal(intent.production_base_sha,'b44b064eb6947773697d99555f9880bfb8c36bca');
+  assert.equal(intent.reviewed_delta_file_count,7);
+  assert.equal(intent.full_bootstrap_fpm_required,true);
+  assert.equal(gate.profileForBinding(intent),profile);
+  for(const key of ['operation','source_sha','production_base_sha']){
+    assert.throws(()=>gate.profileForBinding({...intent,[key]:'0'.repeat(40)}),/wrong_release_binding/);
+  }
+  const token=jwt({...claims,aud:gate.audience(challenge,profile)});
+  const proof=valid({profile,token});
+  assert.equal(proof.operation,intent.operation);
+  assert.equal(proof.source_sha,intent.source_sha);
+  assert.equal(proof.finance_release_authorized,false);
+  assert.equal(proof.production_mutated,false);
+  for(const other of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec']){
+    assert.notEqual(gate.intentDigest(profile),gate.intentDigest(other));
+    rejected('wrong_issuer_or_release_intent',{profile:other,token});
+    rejected('wrong_issuer_or_release_intent',{profile,token:jwt({...claims,aud:gate.audience(challenge,other)})});
+  }
+  const dir=makeLedger();
+  try{
+    const options={directory:dir,trustedUid:process.getuid()};
+    assert.equal(fence.consumeVerifiedFinanceIdentity(proof,options).consumed,true);
+    assert.throws(()=>fence.consumeVerifiedFinanceIdentity(proof,options));
+  }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
