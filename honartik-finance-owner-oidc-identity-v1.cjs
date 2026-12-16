@@ -68,6 +68,41 @@ const EVENT_INDEX_V3_INTENT=Object.freeze({
   source_review_gate_sha:'805c8c6aaec35aee64c48c32cb197ca1bf19e7f5',
   full_bootstrap_fpm_required:true
 });
+const ANTI_CRASH_V4_INTENT=Object.freeze({
+  ...INTENT,
+  operation:'honartik_back.production.anti_crash_v4_release',
+  production_base_sha:'6b519c66d5a0c22c4147ca00395232d9cc3f0d62',
+  source_sha:'b3810bc6eba951d048248e5e7ab2b2f1051862ca',
+  reviewed_delta_file_count:8,
+  release_scope:'anti_crash_v4_code_only',
+  source_review_gate_sha:'87f733d400861c05bf69243ea271e350174ec8a7',
+  full_bootstrap_fpm_required:true
+});
+const V4_P076_INTENT=Object.freeze({
+  ...INTENT,
+  operation:'honartik_back.production.v4_p076_integrated_release',
+  production_base_sha:'6b519c66d5a0c22c4147ca00395232d9cc3f0d62',
+  source_sha:'a9b282f078349c3a3124583678a085b570b1d9d8',
+  reviewed_delta_file_count:28,
+  release_scope:'v4_p076_integrated',
+  source_review_gate_sha:'245425b71d6d43ec3a1bef9ec349e3d09b0cfb99',
+  allowed_schema_migrations:3,
+  exact_schema_migrations:Object.freeze({
+    'app/migrations/db/m261206_000001_add_reservation_allocation_owner.php':'c5e14a4d3379f23dcd32b04053a1483d85b6255b',
+    'app/migrations/db/m261206_000002_reservation_reconciliation.php':'eced6e920ff0d9a8fd1bb83c7db16a2a54012bfb',
+    'app/migrations/db/m261206_000003_reservation_refund.php':'5ff68b4e3c8e6e564fcb7e891a2e33618ff922bc'
+  }),
+  fingerprint_transition:Object.freeze({
+    'app/modules/finance/addons/SamanGateway.php':Object.freeze(['a252d708c1d7639b49974286d9507b578be6fdc2','fdb724edfa9ebb6d3aa45b02f5cedb3025ee67ce']),
+    'app/modules/api/controllers/ReserveController.php':Object.freeze(['927bbcf558528e25904f7293efdfb909642ab9a4','a6da49b2a291c237f168cb5410f09017f1e34435'])
+  }),
+  fixed_fpm_total:40,
+  general_fpm_max:32,
+  callback_fpm_max:8,
+  post_fence_backup_required:true,
+  coordinated_database_source_rollback_required:true,
+  sales_callback_worker_quiescence_required:true
+});
 const W=Object.freeze({
   environment:'honartik-finance-production',
   workflowPath:'.github/workflows/honartik-finance-owner-approval-oidc-v1.yml',
@@ -89,10 +124,12 @@ function intentForProfile(profile='historical-finance'){
   if(profile==='one-native-checkout')return NATIVE_CHECKOUT_INTENT;
   if(profile==='v16-codec')return V16_CODEC_INTENT;
   if(profile==='event-index-v3')return EVENT_INDEX_V3_INTENT;
+  if(profile==='anti-crash-v4')return ANTI_CRASH_V4_INTENT;
+  if(profile==='v4-p076-integrated')return V4_P076_INTENT;
   fail('unknown_release_profile');
 }
 function profileForBinding(binding){
-  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','event-index-v3']){
+  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','event-index-v3','anti-crash-v4','v4-p076-integrated']){
     const i=intentForProfile(name);
     if(binding?.operation===i.operation&&
        binding.production_base_sha===i.production_base_sha&&
@@ -242,7 +279,7 @@ async function verifyFromOfficialGitHub({token,challenge,expectedWorkflowSha,now
   });
 }
 module.exports=Object.freeze({
-  INTENT,TICKET_SECURITY_INTENT,NATIVE_CHECKOUT_INTENT,V16_CODEC_INTENT,EVENT_INDEX_V3_INTENT,W,intentForProfile,profileForBinding,intentDigest,audience,verifyProtectedEnvironment,
+  INTENT,TICKET_SECURITY_INTENT,NATIVE_CHECKOUT_INTENT,V16_CODEC_INTENT,EVENT_INDEX_V3_INTENT,ANTI_CRASH_V4_INTENT,V4_P076_INTENT,W,intentForProfile,profileForBinding,intentDigest,audience,verifyProtectedEnvironment,
   verifyFinanceOwnerIdentity,verifyFromOfficialGitHub,
   proofVerifiedInProcess:(proof)=>verifiedProofs.has(proof),
   ROOT_EXECUTION_EXPORTED:false,

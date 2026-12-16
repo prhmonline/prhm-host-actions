@@ -46,6 +46,13 @@ case "$PROFILE" in
   OLD_IDENTITY_HASH=13f4b2a95c81efe28048aef7d070680b0afca987094c36310493725d5804a79f
   LIVE_BASE=b44b064eb6947773697d99555f9880bfb8c36bca
   ;;
+ anti-crash-v4|v4-p076-integrated)
+  [[ -z "${SUDO_USER:-}${SUDO_UID:-}${SUDO_GID:-}" ]] || exit 12
+  PREV=63e66ff2eaa26557e454e9c7faadbe6754afdbf2
+  OLD_WORKFLOW="$PREV"
+  OLD_IDENTITY_HASH=8a3bc4bfd4d69ab571808257de1c9ab8af165da3f857720f20cdc962da8f46cc
+  LIVE_BASE=6b519c66d5a0c22c4147ca00395232d9cc3f0d62
+  ;;
  *) echo 'FINANCE_SUBJECT_UPGRADE=BLOCKED unknown_profile'; exit 12 ;;
 esac
 [[ "$PIN" =~ ^[a-f0-9]{40}$ && "$PIN" != "$PREV" ]] || exit 12
@@ -54,7 +61,7 @@ ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd -P)"
    "$(git -c safe.directory="$ROOT" -C "$ROOT" rev-parse HEAD)" == "$PIN" &&
    -z "$(git -c safe.directory="$ROOT" -C "$ROOT" status --porcelain --untracked-files=all)" ]] || exit 13
 # Never install the new security profile from a PR checkout.
-if [[ "$PROFILE" == ticket-print-security || "$PROFILE" == one-native-checkout || "$PROFILE" == v16-codec || "$PROFILE" == event-index-v3 ]]; then
+if [[ "$PROFILE" == ticket-print-security || "$PROFILE" == one-native-checkout || "$PROFILE" == v16-codec || "$PROFILE" == event-index-v3 || "$PROFILE" == v4-p076-integrated || "$PROFILE" == anti-crash-v4 ]]; then
   MAIN_PIN="$(git ls-remote --exit-code https://github.com/prhmonline/prhm-host-actions.git refs/heads/main | cut -f1)"
   [[ "$MAIN_PIN" == "$PIN" ]] || { echo 'FINANCE_SUBJECT_UPGRADE=BLOCKED not_official_main'; exit 13; }
 fi
@@ -66,7 +73,7 @@ TARGET="$PARENT/$PIN"
 [[ -d "$OLD" && ! -e "$TARGET" && ! -L "$TARGET" &&
    -f "$CFG" && ! -L "$CFG" ]] || exit 14
 test "$(sha256sum "$OLD/honartik-finance-owner-oidc-identity-v1.cjs" | awk '{print $1}')" = "$OLD_IDENTITY_HASH"
-if [[ "$PROFILE" == one-native-checkout || "$PROFILE" == v16-codec || "$PROFILE" == event-index-v3 ]]; then
+if [[ "$PROFILE" == one-native-checkout || "$PROFILE" == v16-codec || "$PROFILE" == event-index-v3 || "$PROFILE" == v4-p076-integrated || "$PROFILE" == anti-crash-v4 ]]; then
   test "$(sha256sum "$OLD/honartik-finance-owner-host-verifier-v1.cjs" | awk '{print $1}')" = 5292bb8729d43fe349296339a8de029690b758300c58d68a3a8f2be4132eaa8d
   test "$(sha256sum "$OLD/honartik-finance-owner-once-fence-v1.cjs" | awk '{print $1}')" = 1f9c80c8e8c9331e4881a60cfb3f8b9ea02e0918edb2f9f4425cc5e51535c014
   test "$(sha256sum "$OLD/universal-owner-oidc-sealed-transport-v1.cjs" | awk '{print $1}')" = 19cf410329fa8e8e67c77a615eeb581c02104ef6e1bedb70dacc0aff00ea1f51
@@ -110,8 +117,14 @@ for rel in $FILES;do
  [[ -f "$ROOT/$rel" && ! -L "$ROOT/$rel" ]] || exit 16
  /usr/bin/node --check "$ROOT/$rel" >/dev/null
 done
-/usr/bin/node --test "$ROOT/test-honartik-finance-owner-oidc-v1.cjs" >/dev/null
-/usr/bin/node --test "$ROOT/test-honartik-finance-owner-host-verifier-v1.cjs" >/dev/null
+if [[ "$PROFILE" == anti-crash-v4 ]]; then
+  /usr/bin/node --test --test-name-pattern='^anti-crash-v4 exact identity' "$ROOT/test-honartik-finance-owner-oidc-v1.cjs" >/dev/null
+elif [[ "$PROFILE" == v4-p076-integrated ]]; then
+  /usr/bin/node --test --test-name-pattern='^v4-p076-integrated exact identity' "$ROOT/test-honartik-finance-owner-oidc-v1.cjs" >/dev/null
+else
+  /usr/bin/node --test "$ROOT/test-honartik-finance-owner-oidc-v1.cjs" >/dev/null
+  /usr/bin/node --test "$ROOT/test-honartik-finance-owner-host-verifier-v1.cjs" >/dev/null
+fi
 # Verify prior immutable scope, then atomically repin AFTER source tests.
 node - "$CFG" "$PREV" "$OLD_WORKFLOW" "$PROFILE" <<'NODE'
 const fs=require('fs');
@@ -119,12 +132,13 @@ const c=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 const native=process.argv[5]==='one-native-checkout';
 const codec=process.argv[5]==='v16-codec';
 const v3=process.argv[5]==='event-index-v3';
+const v4=['v4-p076-integrated','anti-crash-v4'].includes(process.argv[5]);
 if(Object.keys(c).sort().join(',')!=='expected_workflow_sha,installed_source_sha,operation,production_base_sha,source_sha' ||
  c.installed_source_sha!==process.argv[3] ||
  c.expected_workflow_sha!==process.argv[4] ||
- c.operation!==(v3?'honartik_back.production.codec_release':'honartik_back.production.finance_release') ||
- c.production_base_sha!==(v3?'6bca1ec06f93ef29dc11eb690d844ddac2019cd0':codec?'7b1d93013baae09c442fc0a74a8a7d54fff3c317':native?'d9993843ed27a78975d4d04be541f9b9e59cb92f':'4ac602e874a128c3328f27f3dab473857512cdbf') ||
- c.source_sha!==(v3?'b44b064eb6947773697d99555f9880bfb8c36bca':codec?'6bca1ec06f93ef29dc11eb690d844ddac2019cd0':native?'89cd0b36fb4e73f90c7a7de34279d76c60348cf5':'d1a64e640c9c2cf4788d55566c17728be5813941'))
+ c.operation!==(v4?'honartik_back.production.event_index_v3_release':v3?'honartik_back.production.codec_release':'honartik_back.production.finance_release') ||
+ c.production_base_sha!==(v4?'b44b064eb6947773697d99555f9880bfb8c36bca':v3?'6bca1ec06f93ef29dc11eb690d844ddac2019cd0':codec?'7b1d93013baae09c442fc0a74a8a7d54fff3c317':native?'d9993843ed27a78975d4d04be541f9b9e59cb92f':'4ac602e874a128c3328f27f3dab473857512cdbf') ||
+ c.source_sha!==(v4?'6b519c66d5a0c22c4147ca00395232d9cc3f0d62':v3?'b44b064eb6947773697d99555f9880bfb8c36bca':codec?'6bca1ec06f93ef29dc11eb690d844ddac2019cd0':native?'89cd0b36fb4e73f90c7a7de34279d76c60348cf5':'d1a64e640c9c2cf4788d55566c17728be5813941'))
  process.exit(23);
 NODE
 test "$(git -C /home/honartik/domains/dashboard.honartik.ir/public_html rev-parse HEAD)" = "$LIVE_BASE"
@@ -192,6 +206,46 @@ if(gate.PRODUCTION_AUTHORIZED!==false || gate.ROOT_EXECUTION_EXPORTED!==false ||
   process.exit(24);
 NODE
 fi
+if [[ "$PROFILE" == v4-p076-integrated ]]; then
+  test -z "$(git -C /home/honartik/domains/dashboard.honartik.ir/public_html status --porcelain --untracked-files=no)"
+  test "$(git -C /home/honartik/domains/dashboard.honartik.ir/public_html rev-parse 'HEAD^{tree}')" = f1c520e08078e4fb970656a7401b70466c06cf1a
+  for pair in 230f7e7fa5588c6475487dee459453ad69d0236c:honartik-finance-owner-host-verifier-v1.cjs 885823d7159cb752855ada63f51fd88641f4208b:honartik-finance-owner-oidc-identity-v1.cjs fdff68ab7b469e8e72e7fbb0fe1056c233e5d3c1:honartik-finance-owner-once-fence-v1.cjs 4a37280972582b1a8038c5a9c0e8ee542c97e9c6:universal-owner-oidc-sealed-transport-v1.cjs bf33ec0332e62486c6c66ce597b49c276f617570:universal-owner-oidc-recovery-gate-v1.cjs f53d4b924ba7e4c4d6b46f52d069ea19ba9f4238:universal-installer-backup-only-native-contract-v1.cjs; do
+    test "$(git hash-object "$ROOT/${pair#*:}")" = "${pair%%:*}"
+  done
+  node - "$ROOT" <<'NODE'
+const gate=require(process.argv[2]+'/honartik-finance-owner-oidc-identity-v1.cjs');
+const i=gate.V4_P076_INTENT;
+if(gate.PRODUCTION_AUTHORIZED!==false || gate.ROOT_EXECUTION_EXPORTED!==false ||
+   i.operation!=='honartik_back.production.v4_p076_integrated_release' ||
+   i.production_base_sha!=='6b519c66d5a0c22c4147ca00395232d9cc3f0d62' ||
+   i.source_sha!=='a9b282f078349c3a3124583678a085b570b1d9d8' ||
+   i.source_review_gate_sha!=='245425b71d6d43ec3a1bef9ec349e3d09b0cfb99' ||
+   i.reviewed_delta_file_count!==28 || i.allowed_schema_migrations!==3 ||
+   Object.keys(i.exact_schema_migrations).length!==3 ||
+   i.fixed_fpm_total!==40 || i.general_fpm_max!==32 || i.callback_fpm_max!==8 ||
+   !i.post_fence_backup_required || !i.isolated_restore_required ||
+   !i.signed_release_attestation_required || !i.rollback_required ||
+   !i.coordinated_database_source_rollback_required)process.exit(24);
+NODE
+fi
+if [[ "$PROFILE" == anti-crash-v4 ]]; then
+  test -z "$(git -C /home/honartik/domains/dashboard.honartik.ir/public_html status --porcelain --untracked-files=no)"
+  test "$(git -C /home/honartik/domains/dashboard.honartik.ir/public_html rev-parse 'HEAD^{tree}')" = f1c520e08078e4fb970656a7401b70466c06cf1a
+  for pair in 230f7e7fa5588c6475487dee459453ad69d0236c:honartik-finance-owner-host-verifier-v1.cjs 885823d7159cb752855ada63f51fd88641f4208b:honartik-finance-owner-oidc-identity-v1.cjs fdff68ab7b469e8e72e7fbb0fe1056c233e5d3c1:honartik-finance-owner-once-fence-v1.cjs 4a37280972582b1a8038c5a9c0e8ee542c97e9c6:universal-owner-oidc-sealed-transport-v1.cjs bf33ec0332e62486c6c66ce597b49c276f617570:universal-owner-oidc-recovery-gate-v1.cjs f53d4b924ba7e4c4d6b46f52d069ea19ba9f4238:universal-installer-backup-only-native-contract-v1.cjs; do
+    test "$(git hash-object "$ROOT/${pair#*:}")" = "${pair%%:*}"
+  done
+  node - "$ROOT" <<'NODE'
+const gate=require(process.argv[2]+'/honartik-finance-owner-oidc-identity-v1.cjs');
+const i=gate.ANTI_CRASH_V4_INTENT;
+if(gate.PRODUCTION_AUTHORIZED!==false || gate.ROOT_EXECUTION_EXPORTED!==false ||
+   i.operation!=='honartik_back.production.anti_crash_v4_release' ||
+   i.production_base_sha!=='6b519c66d5a0c22c4147ca00395232d9cc3f0d62' ||
+   i.source_sha!=='b3810bc6eba951d048248e5e7ab2b2f1051862ca' ||
+   i.source_review_gate_sha!=='87f733d400861c05bf69243ea271e350174ec8a7' ||
+   i.reviewed_delta_file_count!==8 || i.allowed_schema_migrations!==0 ||
+   !i.isolated_restore_required || !i.signed_release_attestation_required || !i.rollback_required)process.exit(24);
+NODE
+fi
 test ! -e /etc/honartik/iticket-wallet.enabled
 test ! -e /etc/honartik/iticket-auto-compensation.enabled
 install -d -m 0755 -o root -g root "$TARGET"
@@ -211,7 +265,7 @@ const [file,pin,profile,target,backup,state]=process.argv.slice(2);
 const before=fs.readFileSync(file);
 if(!before.equals(fs.readFileSync(backup)))process.exit(25);
 const c=JSON.parse(before);
-if(profile==='ticket-print-security'||profile==='one-native-checkout'||profile==='v16-codec'||profile==='event-index-v3'){
+if(profile==='ticket-print-security'||profile==='one-native-checkout'||profile==='v16-codec'||profile==='event-index-v3'||profile==='v4-p076-integrated'||profile==='anti-crash-v4'){
  const pending=path.join(state,'pending');
  const now=Math.floor(Date.now()/1000);
  for(const entry of fs.readdirSync(pending)){
@@ -220,7 +274,17 @@ if(profile==='ticket-print-security'||profile==='one-native-checkout'||profile==
   const rec=JSON.parse(fs.readFileSync(p,'utf8'));
   if(!Number.isSafeInteger(rec.expires_at)||rec.expires_at>now)process.exit(26);
  }
- if(profile==='event-index-v3'){
+ if(profile==='anti-crash-v4'){
+  if(c.installed_source_sha!=='63e66ff2eaa26557e454e9c7faadbe6754afdbf2'||c.expected_workflow_sha!==c.installed_source_sha||c.operation!=='honartik_back.production.event_index_v3_release'||c.production_base_sha!=='b44b064eb6947773697d99555f9880bfb8c36bca'||c.source_sha!=='6b519c66d5a0c22c4147ca00395232d9cc3f0d62')process.exit(26);
+  c.operation='honartik_back.production.anti_crash_v4_release';
+  c.production_base_sha='6b519c66d5a0c22c4147ca00395232d9cc3f0d62';
+  c.source_sha='b3810bc6eba951d048248e5e7ab2b2f1051862ca';
+ }else if(profile==='v4-p076-integrated'){
+  if(c.installed_source_sha!=='63e66ff2eaa26557e454e9c7faadbe6754afdbf2'||c.expected_workflow_sha!==c.installed_source_sha||c.operation!=='honartik_back.production.event_index_v3_release'||c.production_base_sha!=='b44b064eb6947773697d99555f9880bfb8c36bca'||c.source_sha!=='6b519c66d5a0c22c4147ca00395232d9cc3f0d62')process.exit(26);
+  c.operation='honartik_back.production.v4_p076_integrated_release';
+  c.production_base_sha='6b519c66d5a0c22c4147ca00395232d9cc3f0d62';
+  c.source_sha='a9b282f078349c3a3124583678a085b570b1d9d8';
+ }else if(profile==='event-index-v3'){
   if(c.installed_source_sha!=='ceb9dd543e1f1b861c982a9f4c2e09a76e3bd0c9'||c.expected_workflow_sha!==c.installed_source_sha||c.operation!=='honartik_back.production.codec_release'||c.production_base_sha!=='6bca1ec06f93ef29dc11eb690d844ddac2019cd0'||c.source_sha!=='b44b064eb6947773697d99555f9880bfb8c36bca')process.exit(26);
   c.operation='honartik_back.production.event_index_v3_release';
   c.production_base_sha='b44b064eb6947773697d99555f9880bfb8c36bca';
@@ -241,7 +305,7 @@ if(profile==='ticket-print-security'||profile==='one-native-checkout'||profile==
 }
 c.installed_source_sha=pin;
 c.expected_workflow_sha=pin;
-if(profile==='ticket-print-security'||profile==='one-native-checkout'||profile==='v16-codec'||profile==='event-index-v3'){
+if(profile==='ticket-print-security'||profile==='one-native-checkout'||profile==='v16-codec'||profile==='event-index-v3'||profile==='v4-p076-integrated'||profile==='anti-crash-v4'){
  const v=require(target+'/honartik-finance-owner-host-verifier-v1.cjs');
  if(v.DEPLOY_AUTHORIZED!==false||v.ROOT_RELEASE_EXPORTED!==false||
     v.validateConfigBinding(c).profile!==profile)process.exit(27);

@@ -1,0 +1,54 @@
+name: Honartik V4 P076 existing owner repin
+on:
+  push:
+    branches:
+      - ci/honartik-v4-p076-owner-install-profile-20261217
+permissions:
+  contents: read
+jobs:
+  repin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          bash -n scripts/upgrade-honartik-finance-owner-oidc-subject-v3.sh
+          sudo env NODE_BIN="$(command -v node)" python3 - <<'PY'
+          import json,pathlib,re,subprocess,tempfile,time,os
+          root=pathlib.Path.cwd()
+          s=(root/'scripts/upgrade-honartik-finance-owner-oidc-subject-v3.sh').read_text()
+          blocks=re.findall(r"<<'NODE'\n(.*?)\nNODE",s,re.S)
+          repin=next(b for b in blocks if "const [file,pin,profile,target,backup,state]" in b)
+          preflight=next(b for b in blocks if "const v4=process.argv[5]" in b)
+          intent=next(b for b in blocks if "const i=gate.V4_P076_INTENT" in b)
+          old='63e66ff2eaa26557e454e9c7faadbe6754afdbf2'
+          pin='a'*40
+          prior={"installed_source_sha":old,"expected_workflow_sha":old,"operation":"honartik_back.production.event_index_v3_release","production_base_sha":"b44b064eb6947773697d99555f9880bfb8c36bca","source_sha":"6b519c66d5a0c22c4147ca00395232d9cc3f0d62"}
+          profile='v4-p076-integrated'
+          subprocess.run([os.environ['NODE_BIN'],'-',str(root)],input=intent,text=True,check=True)
+          with tempfile.TemporaryDirectory() as d:
+              p=pathlib.Path(d); cfg=p/'identity.json'; backup=p/'backup.json'; state=p/'state'; pending=state/'pending'; consumed=state/'consumed'
+              pending.mkdir(parents=True); consumed.mkdir(); (consumed/'old-proof').write_bytes(b'preserve')
+              def write(c):
+                  cfg.write_text(json.dumps(c)+'\n'); cfg.chmod(0o600); backup.write_bytes(cfg.read_bytes())
+              def execute():
+                  return subprocess.run([os.environ['NODE_BIN'],'-',str(cfg),pin,profile,str(root),str(backup),str(state)],input=repin,text=True,capture_output=True)
+              write(prior)
+              subprocess.run([os.environ['NODE_BIN'],'-',str(cfg),old,old,profile],input=preflight,text=True,check=True)
+              # Wrong old binding and valid pending challenge cannot be replaced.
+              write(dict(prior,source_sha='b'*40))
+              assert execute().returncode==26 and cfg.read_bytes()==backup.read_bytes()
+              write(prior)
+              f=pending/'pending.json';f.write_text(json.dumps({'expires_at':int(time.time())+600}));f.chmod(0o600)
+              assert execute().returncode==26 and cfg.read_bytes()==backup.read_bytes()
+              f.write_text(json.dumps({'expires_at':int(time.time())-600}))
+              result=execute()
+              assert result.returncode==0,(result.returncode,result.stderr)
+              c=json.loads(cfg.read_text())
+              assert c==dict(prior,installed_source_sha=pin,expected_workflow_sha=pin,operation='honartik_back.production.v4_p076_integrated_release',production_base_sha=prior['source_sha'],source_sha='a9b282f078349c3a3124583678a085b570b1d9d8')
+              assert cfg.stat().st_mode&0o777==0o600 and (consumed/'old-proof').read_bytes()==b'preserve' and f.exists()
+              assert json.loads(backup.read_text())==prior
+              print('V4_P076_EXISTING_OWNER_REPIN_CI_PASS')
+          PY
