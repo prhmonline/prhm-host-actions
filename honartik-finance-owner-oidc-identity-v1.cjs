@@ -68,6 +68,16 @@ const EVENT_INDEX_V3_INTENT=Object.freeze({
   source_review_gate_sha:'805c8c6aaec35aee64c48c32cb197ca1bf19e7f5',
   full_bootstrap_fpm_required:true
 });
+const ANTI_CRASH_V4_INTENT=Object.freeze({
+  ...INTENT,
+  operation:'honartik_back.production.anti_crash_v4_release',
+  production_base_sha:'6b519c66d5a0c22c4147ca00395232d9cc3f0d62',
+  source_sha:'b3810bc6eba951d048248e5e7ab2b2f1051862ca',
+  reviewed_delta_file_count:8,
+  release_scope:'anti_crash_v4_code_only',
+  source_review_gate_sha:'87f733d400861c05bf69243ea271e350174ec8a7',
+  full_bootstrap_fpm_required:true
+});
 const V4_P076_INTENT=Object.freeze({
   ...INTENT,
   operation:'honartik_back.production.v4_p076_integrated_release',
@@ -114,11 +124,12 @@ function intentForProfile(profile='historical-finance'){
   if(profile==='one-native-checkout')return NATIVE_CHECKOUT_INTENT;
   if(profile==='v16-codec')return V16_CODEC_INTENT;
   if(profile==='event-index-v3')return EVENT_INDEX_V3_INTENT;
+  if(profile==='anti-crash-v4')return ANTI_CRASH_V4_INTENT;
   if(profile==='v4-p076-integrated')return V4_P076_INTENT;
   fail('unknown_release_profile');
 }
 function profileForBinding(binding){
-  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','event-index-v3','v4-p076-integrated']){
+  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','event-index-v3','anti-crash-v4','v4-p076-integrated']){
     const i=intentForProfile(name);
     if(binding?.operation===i.operation&&
        binding.production_base_sha===i.production_base_sha&&
@@ -268,7 +279,7 @@ async function verifyFromOfficialGitHub({token,challenge,expectedWorkflowSha,now
   });
 }
 module.exports=Object.freeze({
-  INTENT,TICKET_SECURITY_INTENT,NATIVE_CHECKOUT_INTENT,V16_CODEC_INTENT,EVENT_INDEX_V3_INTENT,V4_P076_INTENT,W,intentForProfile,profileForBinding,intentDigest,audience,verifyProtectedEnvironment,
+  INTENT,TICKET_SECURITY_INTENT,NATIVE_CHECKOUT_INTENT,V16_CODEC_INTENT,EVENT_INDEX_V3_INTENT,ANTI_CRASH_V4_INTENT,V4_P076_INTENT,W,intentForProfile,profileForBinding,intentDigest,audience,verifyProtectedEnvironment,
   verifyFinanceOwnerIdentity,verifyFromOfficialGitHub,
   proofVerifiedInProcess:(proof)=>verifiedProofs.has(proof),
   ROOT_EXECUTION_EXPORTED:false,
