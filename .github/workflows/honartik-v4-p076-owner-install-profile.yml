@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - run: |
           bash -n scripts/upgrade-honartik-finance-owner-oidc-subject-v3.sh
-          sudo python3 - <<'PY'
+          sudo env NODE_BIN="$(command -v node)" python3 - <<'PY'
           import json,pathlib,re,subprocess,tempfile,time,os
           root=pathlib.Path.cwd()
           s=(root/'scripts/upgrade-honartik-finance-owner-oidc-subject-v3.sh').read_text()
@@ -27,16 +27,16 @@ jobs:
           pin='a'*40
           prior={"installed_source_sha":old,"expected_workflow_sha":old,"operation":"honartik_back.production.event_index_v3_release","production_base_sha":"b44b064eb6947773697d99555f9880bfb8c36bca","source_sha":"6b519c66d5a0c22c4147ca00395232d9cc3f0d62"}
           profile='v4-p076-integrated'
-          subprocess.run(['/usr/bin/node','-',str(root)],input=intent,text=True,check=True)
+          subprocess.run([os.environ['NODE_BIN'],'-',str(root)],input=intent,text=True,check=True)
           with tempfile.TemporaryDirectory() as d:
               p=pathlib.Path(d); cfg=p/'identity.json'; backup=p/'backup.json'; state=p/'state'; pending=state/'pending'; consumed=state/'consumed'
               pending.mkdir(parents=True); consumed.mkdir(); (consumed/'old-proof').write_bytes(b'preserve')
               def write(c):
                   cfg.write_text(json.dumps(c)+'\n'); cfg.chmod(0o600); backup.write_bytes(cfg.read_bytes())
               def execute():
-                  return subprocess.run(['/usr/bin/node','-',str(cfg),pin,profile,str(root),str(backup),str(state)],input=repin,text=True,capture_output=True)
+                  return subprocess.run([os.environ['NODE_BIN'],'-',str(cfg),pin,profile,str(root),str(backup),str(state)],input=repin,text=True,capture_output=True)
               write(prior)
-              subprocess.run(['/usr/bin/node','-',str(cfg),old,old,profile],input=preflight,text=True,check=True)
+              subprocess.run([os.environ['NODE_BIN'],'-',str(cfg),old,old,profile],input=preflight,text=True,check=True)
               # Wrong old binding and valid pending challenge cannot be replaced.
               write(dict(prior,source_sha='b'*40))
               assert execute().returncode==26 and cfg.read_bytes()==backup.read_bytes()
