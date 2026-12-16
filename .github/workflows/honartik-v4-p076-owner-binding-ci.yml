@@ -1,0 +1,19 @@
+name: Honartik V4 P076 exact owner binding CI
+on:
+  push:
+    branches:
+      - ci/honartik-v4-p076-owner-binding-20261217
+permissions:
+  contents: read
+jobs:
+  identity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node --check honartik-finance-owner-oidc-identity-v1.cjs
+          node --test --test-name-pattern='^v4-p076-integrated exact identity' test-honartik-finance-owner-oidc-v1.cjs
+          echo V4_P076_EXISTING_OWNER_BINDING_CI_PASS
