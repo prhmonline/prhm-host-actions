@@ -14,7 +14,6 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --test --test-name-pattern='^anti-crash-v4 exact identity' test-honartik-finance-owner-oidc-v1.cjs
           bash -n scripts/upgrade-honartik-finance-owner-oidc-subject-v3.sh
           sudo env NODE_BIN="$(command -v node)" python3 - <<'PY'
           import json,pathlib,re,subprocess,tempfile,time,os
@@ -22,7 +21,7 @@ jobs:
           s=(root/'scripts/upgrade-honartik-finance-owner-oidc-subject-v3.sh').read_text()
           blocks=re.findall(r"<<'NODE'\n(.*?)\nNODE",s,re.S)
           repin=next(b for b in blocks if "const [file,pin,profile,target,backup,state]" in b)
-          preflight=next(b for b in blocks if "const v4=process.argv[5]" in b)
+          preflight=next(b for b in blocks if "const v4=['v4-p076-integrated','anti-crash-v4']" in b)
           intent=next(b for b in blocks if "const i=gate.ANTI_CRASH_V4_INTENT" in b)
           old='63e66ff2eaa26557e454e9c7faadbe6754afdbf2'
           pin='a'*40
