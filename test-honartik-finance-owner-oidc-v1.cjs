@@ -454,3 +454,43 @@ test('v4-p076-integrated exact identity through existing verifier and one-use fe
     assert.throws(()=>fence.consumeVerifiedFinanceIdentity(valid({profile,token}),options),/replayed_owner_proof/);
   }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
+
+test('anti-crash-v4 exact identity through existing verifier and one-use fence',()=>{
+  const profile='anti-crash-v4', intent=gate.ANTI_CRASH_V4_INTENT;
+  const verifier=require('./honartik-finance-owner-host-verifier-v1.cjs');
+  assert.equal(gate.intentForProfile(profile),intent);
+  assert.equal(intent.production_base_sha,'6b519c66d5a0c22c4147ca00395232d9cc3f0d62');
+  assert.equal(intent.source_sha,'b3810bc6eba951d048248e5e7ab2b2f1051862ca');
+  assert.equal(intent.reviewed_delta_file_count,8);
+  assert.equal(intent.allowed_schema_migrations,0);
+  assert.equal(intent.isolated_restore_required,true);
+  assert.equal(intent.rollback_required,true);
+  const binding={operation:intent.operation,source_sha:intent.source_sha,
+    production_base_sha:intent.production_base_sha,expected_workflow_sha:workflowSha,installed_source_sha:workflowSha};
+  assert.equal(verifier.validateConfigBinding(binding).profile,profile);
+  for(const key of ['operation','source_sha','production_base_sha']){
+    assert.throws(()=>verifier.validateConfigBinding({...binding,[key]:'0'.repeat(40)}),/wrong_release_binding/);
+  }
+  const token=jwt({...claims,aud:gate.audience(challenge,profile)});
+  const proof=valid({profile,token});
+  assert.equal(proof.source_sha,intent.source_sha);
+  assert.equal(proof.owner_identity_verified,true);
+  assert.equal(proof.finance_release_authorized,false);
+  assert.equal(proof.production_mutated,false);
+  assert.equal(verifier.DEPLOY_AUTHORIZED,false);
+  assert.equal(verifier.ROOT_RELEASE_EXPORTED,false);
+  for(const other of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','event-index-v3','v4-p076-integrated']){
+    assert.notEqual(gate.intentDigest(profile),gate.intentDigest(other));
+    rejected('wrong_issuer_or_release_intent',{profile:other,token});
+    rejected('wrong_issuer_or_release_intent',{profile,token:jwt({...claims,aud:gate.audience(challenge,other)})});
+  }
+  const dir=makeLedger();
+  try{
+    const options={directory:dir,trustedUid:process.getuid()};
+    assert.throws(()=>fence.consumeVerifiedFinanceIdentity({...proof},options),/not_verified_in_this_process/);
+    const receipt=fence.consumeVerifiedFinanceIdentity(proof,options);
+    assert.equal(receipt.consumed,true);
+    assert.equal(receipt.finance_release_authorized,false);
+    assert.throws(()=>fence.consumeVerifiedFinanceIdentity(valid({profile,token}),options),/replayed_owner_proof/);
+  }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
