@@ -81,11 +81,11 @@ const ANTI_CRASH_V4_INTENT=Object.freeze({
 const V4_P076_INTENT=Object.freeze({
   ...INTENT,
   operation:'honartik_back.production.v4_p076_integrated_release',
-  production_base_sha:'6b519c66d5a0c22c4147ca00395232d9cc3f0d62',
+  production_base_sha:'b3810bc6eba951d048248e5e7ab2b2f1051862ca',
   source_sha:'a9b282f078349c3a3124583678a085b570b1d9d8',
-  reviewed_delta_file_count:28,
+  reviewed_delta_file_count:20,
   release_scope:'v4_p076_integrated',
-  source_review_gate_sha:'245425b71d6d43ec3a1bef9ec349e3d09b0cfb99',
+  source_review_gate_sha:'48c66310117a14317ed6cda8403ce3c86dddfbe0',
   allowed_schema_migrations:3,
   exact_schema_migrations:Object.freeze({
     'app/migrations/db/m261206_000001_add_reservation_allocation_owner.php':'c5e14a4d3379f23dcd32b04053a1483d85b6255b',

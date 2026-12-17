@@ -46,12 +46,19 @@ case "$PROFILE" in
   OLD_IDENTITY_HASH=13f4b2a95c81efe28048aef7d070680b0afca987094c36310493725d5804a79f
   LIVE_BASE=b44b064eb6947773697d99555f9880bfb8c36bca
   ;;
- anti-crash-v4|v4-p076-integrated)
+ anti-crash-v4)
   [[ -z "${SUDO_USER:-}${SUDO_UID:-}${SUDO_GID:-}" ]] || exit 12
   PREV=63e66ff2eaa26557e454e9c7faadbe6754afdbf2
   OLD_WORKFLOW="$PREV"
   OLD_IDENTITY_HASH=8a3bc4bfd4d69ab571808257de1c9ab8af165da3f857720f20cdc962da8f46cc
   LIVE_BASE=6b519c66d5a0c22c4147ca00395232d9cc3f0d62
+  ;;
+ v4-p076-integrated)
+  [[ -z "${SUDO_USER:-}${SUDO_UID:-}${SUDO_GID:-}" ]] || exit 12
+  PREV=b288b6d627bd5fefdec0457417a8d693420bb5ad
+  OLD_WORKFLOW="$PREV"
+  OLD_IDENTITY_HASH=3f9c6144e62a932cc5a363a2fce3fa743b65a181631725cae1e28c0ea2c75c5d
+  LIVE_BASE=b3810bc6eba951d048248e5e7ab2b2f1051862ca
   ;;
  *) echo 'FINANCE_SUBJECT_UPGRADE=BLOCKED unknown_profile'; exit 12 ;;
 esac
@@ -132,13 +139,14 @@ const c=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 const native=process.argv[5]==='one-native-checkout';
 const codec=process.argv[5]==='v16-codec';
 const v3=process.argv[5]==='event-index-v3';
-const v4=['v4-p076-integrated','anti-crash-v4'].includes(process.argv[5]);
+const v4=process.argv[5]==='anti-crash-v4';
+const p076=process.argv[5]==='v4-p076-integrated';
 if(Object.keys(c).sort().join(',')!=='expected_workflow_sha,installed_source_sha,operation,production_base_sha,source_sha' ||
  c.installed_source_sha!==process.argv[3] ||
  c.expected_workflow_sha!==process.argv[4] ||
- c.operation!==(v4?'honartik_back.production.event_index_v3_release':v3?'honartik_back.production.codec_release':'honartik_back.production.finance_release') ||
- c.production_base_sha!==(v4?'b44b064eb6947773697d99555f9880bfb8c36bca':v3?'6bca1ec06f93ef29dc11eb690d844ddac2019cd0':codec?'7b1d93013baae09c442fc0a74a8a7d54fff3c317':native?'d9993843ed27a78975d4d04be541f9b9e59cb92f':'4ac602e874a128c3328f27f3dab473857512cdbf') ||
- c.source_sha!==(v4?'6b519c66d5a0c22c4147ca00395232d9cc3f0d62':v3?'b44b064eb6947773697d99555f9880bfb8c36bca':codec?'6bca1ec06f93ef29dc11eb690d844ddac2019cd0':native?'89cd0b36fb4e73f90c7a7de34279d76c60348cf5':'d1a64e640c9c2cf4788d55566c17728be5813941'))
+ c.operation!==(p076?'honartik_back.production.anti_crash_v4_release':v4?'honartik_back.production.event_index_v3_release':v3?'honartik_back.production.codec_release':'honartik_back.production.finance_release') ||
+ c.production_base_sha!==(p076?'6b519c66d5a0c22c4147ca00395232d9cc3f0d62':v4?'b44b064eb6947773697d99555f9880bfb8c36bca':v3?'6bca1ec06f93ef29dc11eb690d844ddac2019cd0':codec?'7b1d93013baae09c442fc0a74a8a7d54fff3c317':native?'d9993843ed27a78975d4d04be541f9b9e59cb92f':'4ac602e874a128c3328f27f3dab473857512cdbf') ||
+ c.source_sha!==(p076?'b3810bc6eba951d048248e5e7ab2b2f1051862ca':v4?'6b519c66d5a0c22c4147ca00395232d9cc3f0d62':v3?'b44b064eb6947773697d99555f9880bfb8c36bca':codec?'6bca1ec06f93ef29dc11eb690d844ddac2019cd0':native?'89cd0b36fb4e73f90c7a7de34279d76c60348cf5':'d1a64e640c9c2cf4788d55566c17728be5813941'))
  process.exit(23);
 NODE
 test "$(git -C /home/honartik/domains/dashboard.honartik.ir/public_html rev-parse HEAD)" = "$LIVE_BASE"
@@ -208,8 +216,8 @@ NODE
 fi
 if [[ "$PROFILE" == v4-p076-integrated ]]; then
   test -z "$(git -C /home/honartik/domains/dashboard.honartik.ir/public_html status --porcelain --untracked-files=no)"
-  test "$(git -C /home/honartik/domains/dashboard.honartik.ir/public_html rev-parse 'HEAD^{tree}')" = f1c520e08078e4fb970656a7401b70466c06cf1a
-  for pair in 230f7e7fa5588c6475487dee459453ad69d0236c:honartik-finance-owner-host-verifier-v1.cjs 885823d7159cb752855ada63f51fd88641f4208b:honartik-finance-owner-oidc-identity-v1.cjs fdff68ab7b469e8e72e7fbb0fe1056c233e5d3c1:honartik-finance-owner-once-fence-v1.cjs 4a37280972582b1a8038c5a9c0e8ee542c97e9c6:universal-owner-oidc-sealed-transport-v1.cjs bf33ec0332e62486c6c66ce597b49c276f617570:universal-owner-oidc-recovery-gate-v1.cjs f53d4b924ba7e4c4d6b46f52d069ea19ba9f4238:universal-installer-backup-only-native-contract-v1.cjs; do
+  test "$(git -C /home/honartik/domains/dashboard.honartik.ir/public_html rev-parse 'HEAD^{tree}')" = 97641883e6f46750ff13f57d8a001e51d20cb5d6
+  for pair in 230f7e7fa5588c6475487dee459453ad69d0236c:honartik-finance-owner-host-verifier-v1.cjs f594d8480c0ff6630da16e52f9be77c2dac5e318:honartik-finance-owner-oidc-identity-v1.cjs fdff68ab7b469e8e72e7fbb0fe1056c233e5d3c1:honartik-finance-owner-once-fence-v1.cjs 4a37280972582b1a8038c5a9c0e8ee542c97e9c6:universal-owner-oidc-sealed-transport-v1.cjs bf33ec0332e62486c6c66ce597b49c276f617570:universal-owner-oidc-recovery-gate-v1.cjs f53d4b924ba7e4c4d6b46f52d069ea19ba9f4238:universal-installer-backup-only-native-contract-v1.cjs; do
     test "$(git hash-object "$ROOT/${pair#*:}")" = "${pair%%:*}"
   done
   node - "$ROOT" <<'NODE'
@@ -217,10 +225,10 @@ const gate=require(process.argv[2]+'/honartik-finance-owner-oidc-identity-v1.cjs
 const i=gate.V4_P076_INTENT;
 if(gate.PRODUCTION_AUTHORIZED!==false || gate.ROOT_EXECUTION_EXPORTED!==false ||
    i.operation!=='honartik_back.production.v4_p076_integrated_release' ||
-   i.production_base_sha!=='6b519c66d5a0c22c4147ca00395232d9cc3f0d62' ||
+   i.production_base_sha!=='b3810bc6eba951d048248e5e7ab2b2f1051862ca' ||
    i.source_sha!=='a9b282f078349c3a3124583678a085b570b1d9d8' ||
-   i.source_review_gate_sha!=='245425b71d6d43ec3a1bef9ec349e3d09b0cfb99' ||
-   i.reviewed_delta_file_count!==28 || i.allowed_schema_migrations!==3 ||
+   i.source_review_gate_sha!=='48c66310117a14317ed6cda8403ce3c86dddfbe0' ||
+   i.reviewed_delta_file_count!==20 || i.allowed_schema_migrations!==3 ||
    Object.keys(i.exact_schema_migrations).length!==3 ||
    i.fixed_fpm_total!==40 || i.general_fpm_max!==32 || i.callback_fpm_max!==8 ||
    !i.post_fence_backup_required || !i.isolated_restore_required ||
@@ -280,9 +288,9 @@ if(profile==='ticket-print-security'||profile==='one-native-checkout'||profile==
   c.production_base_sha='6b519c66d5a0c22c4147ca00395232d9cc3f0d62';
   c.source_sha='b3810bc6eba951d048248e5e7ab2b2f1051862ca';
  }else if(profile==='v4-p076-integrated'){
-  if(c.installed_source_sha!=='63e66ff2eaa26557e454e9c7faadbe6754afdbf2'||c.expected_workflow_sha!==c.installed_source_sha||c.operation!=='honartik_back.production.event_index_v3_release'||c.production_base_sha!=='b44b064eb6947773697d99555f9880bfb8c36bca'||c.source_sha!=='6b519c66d5a0c22c4147ca00395232d9cc3f0d62')process.exit(26);
+  if(c.installed_source_sha!=='b288b6d627bd5fefdec0457417a8d693420bb5ad'||c.expected_workflow_sha!==c.installed_source_sha||c.operation!=='honartik_back.production.anti_crash_v4_release'||c.production_base_sha!=='6b519c66d5a0c22c4147ca00395232d9cc3f0d62'||c.source_sha!=='b3810bc6eba951d048248e5e7ab2b2f1051862ca')process.exit(26);
   c.operation='honartik_back.production.v4_p076_integrated_release';
-  c.production_base_sha='6b519c66d5a0c22c4147ca00395232d9cc3f0d62';
+  c.production_base_sha='b3810bc6eba951d048248e5e7ab2b2f1051862ca';
   c.source_sha='a9b282f078349c3a3124583678a085b570b1d9d8';
  }else if(profile==='event-index-v3'){
   if(c.installed_source_sha!=='ceb9dd543e1f1b861c982a9f4c2e09a76e3bd0c9'||c.expected_workflow_sha!==c.installed_source_sha||c.operation!=='honartik_back.production.codec_release'||c.production_base_sha!=='6bca1ec06f93ef29dc11eb690d844ddac2019cd0'||c.source_sha!=='b44b064eb6947773697d99555f9880bfb8c36bca')process.exit(26);
