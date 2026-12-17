@@ -15,6 +15,7 @@ jobs:
           persist-credentials: false
       - run: |
           bash -n scripts/upgrade-honartik-finance-owner-oidc-subject-v3.sh
+          node --test --test-name-pattern='^v4-p076-integrated exact identity' test-honartik-finance-owner-oidc-v1.cjs
           sudo env NODE_BIN="$(command -v node)" python3 - <<'PY'
           import json,pathlib,re,subprocess,tempfile,time,os
           root=pathlib.Path.cwd()
@@ -23,9 +24,9 @@ jobs:
           repin=next(b for b in blocks if "const [file,pin,profile,target,backup,state]" in b)
           preflight=next(b for b in blocks if "const v4=process.argv[5]" in b)
           intent=next(b for b in blocks if "const i=gate.V4_P076_INTENT" in b)
-          old='63e66ff2eaa26557e454e9c7faadbe6754afdbf2'
+          old='b288b6d627bd5fefdec0457417a8d693420bb5ad'
           pin='a'*40
-          prior={"installed_source_sha":old,"expected_workflow_sha":old,"operation":"honartik_back.production.event_index_v3_release","production_base_sha":"b44b064eb6947773697d99555f9880bfb8c36bca","source_sha":"6b519c66d5a0c22c4147ca00395232d9cc3f0d62"}
+          prior={"installed_source_sha":old,"expected_workflow_sha":old,"operation":"honartik_back.production.anti_crash_v4_release","production_base_sha":"6b519c66d5a0c22c4147ca00395232d9cc3f0d62","source_sha":"b3810bc6eba951d048248e5e7ab2b2f1051862ca"}
           profile='v4-p076-integrated'
           subprocess.run([os.environ['NODE_BIN'],'-',str(root)],input=intent,text=True,check=True)
           with tempfile.TemporaryDirectory() as d:

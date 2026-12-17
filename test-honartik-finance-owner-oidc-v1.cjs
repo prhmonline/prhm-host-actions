@@ -417,9 +417,10 @@ test('v4-p076-integrated exact identity through existing verifier and one-use fe
   const profile='v4-p076-integrated', intent=gate.V4_P076_INTENT;
   const verifier=require('./honartik-finance-owner-host-verifier-v1.cjs');
   assert.equal(gate.intentForProfile(profile),intent);
-  assert.equal(intent.production_base_sha,'6b519c66d5a0c22c4147ca00395232d9cc3f0d62');
+  assert.equal(intent.production_base_sha,'b3810bc6eba951d048248e5e7ab2b2f1051862ca');
   assert.equal(intent.source_sha,'a9b282f078349c3a3124583678a085b570b1d9d8');
-  assert.equal(intent.reviewed_delta_file_count,28);
+  assert.equal(intent.reviewed_delta_file_count,20);
+  assert.equal(intent.source_review_gate_sha,'48c66310117a14317ed6cda8403ce3c86dddfbe0');
   assert.equal(intent.allowed_schema_migrations,3);
   assert.equal(Object.keys(intent.exact_schema_migrations).length,3);
   assert.equal(intent.general_fpm_max+intent.callback_fpm_max,intent.fixed_fpm_total);
