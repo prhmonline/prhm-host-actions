@@ -225,7 +225,7 @@ fi
 if [[ "$PROFILE" == p125-native-theater-scope ]]; then
   test -z "$(git -C /home/honartik/domains/dashboard.honartik.ir/public_html status --porcelain --untracked-files=no)"
   test "$(git -C /home/honartik/domains/dashboard.honartik.ir/public_html rev-parse 'HEAD^{tree}')" = 489c0b2a1f6d9e39542c370bdf4fa212df93d1fe
-  for pair in 230f7e7fa5588c6475487dee459453ad69d0236c:honartik-finance-owner-host-verifier-v1.cjs 838c40459a0cec53b6ab6104a001146fe2710d7f:honartik-finance-owner-oidc-identity-v1.cjs fdff68ab7b469e8e72e7fbb0fe1056c233e5d3c1:honartik-finance-owner-once-fence-v1.cjs 4a37280972582b1a8038c5a9c0e8ee542c97e9c6:universal-owner-oidc-sealed-transport-v1.cjs bf33ec0332e62486c6c66ce597b49c276f617570:universal-owner-oidc-recovery-gate-v1.cjs f53d4b924ba7e4c4d6b46f52d069ea19ba9f4238:universal-installer-backup-only-native-contract-v1.cjs; do
+  for pair in 230f7e7fa5588c6475487dee459453ad69d0236c:honartik-finance-owner-host-verifier-v1.cjs e54980c8599586eca28cbdacdf24e2e3642dc23d:honartik-finance-owner-oidc-identity-v1.cjs fdff68ab7b469e8e72e7fbb0fe1056c233e5d3c1:honartik-finance-owner-once-fence-v1.cjs 4a37280972582b1a8038c5a9c0e8ee542c97e9c6:universal-owner-oidc-sealed-transport-v1.cjs bf33ec0332e62486c6c66ce597b49c276f617570:universal-owner-oidc-recovery-gate-v1.cjs f53d4b924ba7e4c4d6b46f52d069ea19ba9f4238:universal-installer-backup-only-native-contract-v1.cjs; do
     test "$(git hash-object "$ROOT/${pair#*:}")" = "${pair%%:*}"
   done
   node - "$ROOT" <<'NODE'

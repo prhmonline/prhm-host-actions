@@ -41,7 +41,7 @@ const NATIVE_CHECKOUT_INTENT=Object.freeze({
   ...INTENT,
   production_base_sha:'7b1d93013baae09c442fc0a74a8a7d54fff3c317',
   source_sha:'6bca1ec06f93ef29dc11eb690d844ddac2019cd0',
-  reviewed_delta_file_count:4,
+  reviewed_delta_file_count:5,
   paired_frontend_base_sha:'8a43bc490f1742692bdaaa5cc36cf8737e903f61',
   paired_frontend_sha:'ef826993c153e645ad9b364dbb3466910681dabb',
   release_scope:'one_native_checkout',
@@ -53,7 +53,7 @@ const V16_CODEC_INTENT=Object.freeze({
   operation:'honartik_back.production.codec_release',
   production_base_sha:'6bca1ec06f93ef29dc11eb690d844ddac2019cd0',
   source_sha:'b44b064eb6947773697d99555f9880bfb8c36bca',
-  reviewed_delta_file_count:4,
+  reviewed_delta_file_count:5,
   release_scope:'v16_codec',
   source_review_gate_sha:'961fa0b45fbd0ef1975c826c05d9665364fc81e1'
 });
