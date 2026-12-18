@@ -1,5 +1,8 @@
 name: Honartik P125 owner binding CI
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - ci/honartik-p125-owner-binding
@@ -8,6 +11,7 @@ permissions:
   contents: read
 jobs:
   identity:
+    if: github.event_name == 'push' || github.head_ref == 'ci/honartik-p125-owner-binding'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
