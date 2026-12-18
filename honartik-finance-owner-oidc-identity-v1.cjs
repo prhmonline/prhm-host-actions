@@ -118,18 +118,33 @@ const verifiedProofs=new WeakSet();
 const fail=(s)=>{throw Error('honartik_finance_owner_oidc_'+s)};
 const need=(ok,s)=>{if(!ok)fail(s)};
 const str=(x)=>String(x);
+const CALLBACK_INTENT=Object.freeze({
+  ...INTENT,operation:'honartik_back.production.callback_p0_release',
+  production_base_sha:'fa199d941a6e033ef1ee40f5d732d2902bf85bc0',source_sha:'6269c3978e1fd8d283e3efd6ef3c45fe4296403c',
+  production_tree:'489c0b2a1f6d9e39542c370bdf4fa212df93d1fe',source_tree:'20043890b94e8e12fb3f92e65dd286f1711f6c8f',
+  release_scope:'callback-p0-code-only',reviewed_delta_file_count:5,
+  post_fence_backup_required:true,
+  blobs:Object.freeze({
+  "app/modules/finance/addons/SamanGateway.php": "a5a460ae047a795a49765ed0debea4a75496e7c1",
+  "app/modules/finance/models/FinanceWallet.php": "58e2222aacd1d711d607493c1b3508d7b4775f03",
+  "app/modules/finance/services/ReservePaymentFinalizer.php": "95cf4ca250c8e09f9a44ff22e0de35595c1fe42b",
+  "app/modules/finance/tests/CallbackAcceptance.php": "5cde6575d203dd76eee7d806c469026c02e41fa2",
+  "app/modules/finance/tests/CallbackFixture.php": "461cc89d89b3fa55966972615cb3901d0daad77d"
+})
+});
 function intentForProfile(profile='historical-finance'){
   if(profile==='historical-finance')return INTENT;
   if(profile==='ticket-print-security')return TICKET_SECURITY_INTENT;
   if(profile==='one-native-checkout')return NATIVE_CHECKOUT_INTENT;
   if(profile==='v16-codec')return V16_CODEC_INTENT;
   if(profile==='event-index-v3')return EVENT_INDEX_V3_INTENT;
+  if(profile==='callback-p0')return CALLBACK_INTENT;
   if(profile==='anti-crash-v4')return ANTI_CRASH_V4_INTENT;
   if(profile==='v4-p076-integrated')return V4_P076_INTENT;
   fail('unknown_release_profile');
 }
 function profileForBinding(binding){
-  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','event-index-v3','anti-crash-v4','v4-p076-integrated']){
+  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','event-index-v3','anti-crash-v4','v4-p076-integrated','callback-p0']){
     const i=intentForProfile(name);
     if(binding?.operation===i.operation&&
        binding.production_base_sha===i.production_base_sha&&
