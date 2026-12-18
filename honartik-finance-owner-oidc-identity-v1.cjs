@@ -41,7 +41,7 @@ const NATIVE_CHECKOUT_INTENT=Object.freeze({
   ...INTENT,
   production_base_sha:'7b1d93013baae09c442fc0a74a8a7d54fff3c317',
   source_sha:'6bca1ec06f93ef29dc11eb690d844ddac2019cd0',
-  reviewed_delta_file_count:5,
+  reviewed_delta_file_count:4,
   paired_frontend_base_sha:'8a43bc490f1742692bdaaa5cc36cf8737e903f61',
   paired_frontend_sha:'ef826993c153e645ad9b364dbb3466910681dabb',
   release_scope:'one_native_checkout',
@@ -53,7 +53,7 @@ const V16_CODEC_INTENT=Object.freeze({
   operation:'honartik_back.production.codec_release',
   production_base_sha:'6bca1ec06f93ef29dc11eb690d844ddac2019cd0',
   source_sha:'b44b064eb6947773697d99555f9880bfb8c36bca',
-  reviewed_delta_file_count:5,
+  reviewed_delta_file_count:4,
   release_scope:'v16_codec',
   source_review_gate_sha:'961fa0b45fbd0ef1975c826c05d9665364fc81e1'
 });
@@ -118,18 +118,33 @@ const verifiedProofs=new WeakSet();
 const fail=(s)=>{throw Error('honartik_finance_owner_oidc_'+s)};
 const need=(ok,s)=>{if(!ok)fail(s)};
 const str=(x)=>String(x);
+const CALLBACK_INTENT=Object.freeze({
+  ...INTENT,operation:'honartik_back.production.p125_native_theater_scope_release',
+  production_base_sha:'fa199d941a6e033ef1ee40f5d732d2902bf85bc0',source_sha:'9b75a77cfac6cbb0d2f963ffe7c20c94bf584bdd',
+  production_tree:'489c0b2a1f6d9e39542c370bdf4fa212df93d1fe',source_tree:'b38f5ec19e5bc4da95b72ad05d20853814308348',
+  release_scope:'p125-native-theater-scope-code-only',reviewed_delta_file_count:4,
+  post_fence_backup_required:true,
+  paired_frontend_base_sha:'bbf5ad5fedbca2fb8d249c3115029d102b0ff3d8',paired_frontend_sha:'e8cf21a2c49ad1856f68a7cd5193351ec5e4a876',
+  blobs:Object.freeze({
+  "tests/p125-native-theater-scope.php": "9c683f122317e2813821f66ee7997c1211461607",
+  "app/modules/api/controllers/ReserveController.php": "142a3f9672671128b8c9acef05e0afeefd8c9c3b",
+  ".github/workflows/native-theater-scope.yml": "75497a6eeae919b5facff4c78cbc104aaa121471",
+  "common/models/Reserve.php": "d107189cbdb3c170f324a4d4ef38280eac56f1ad"
+})
+});
 function intentForProfile(profile='historical-finance'){
   if(profile==='historical-finance')return INTENT;
   if(profile==='ticket-print-security')return TICKET_SECURITY_INTENT;
   if(profile==='one-native-checkout')return NATIVE_CHECKOUT_INTENT;
   if(profile==='v16-codec')return V16_CODEC_INTENT;
   if(profile==='event-index-v3')return EVENT_INDEX_V3_INTENT;
+  if(profile==='p125-native-theater-scope')return CALLBACK_INTENT;
   if(profile==='anti-crash-v4')return ANTI_CRASH_V4_INTENT;
   if(profile==='v4-p076-integrated')return V4_P076_INTENT;
   fail('unknown_release_profile');
 }
 function profileForBinding(binding){
-  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','event-index-v3','anti-crash-v4','v4-p076-integrated']){
+  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','event-index-v3','anti-crash-v4','v4-p076-integrated','p125-native-theater-scope']){
     const i=intentForProfile(name);
     if(binding?.operation===i.operation&&
        binding.production_base_sha===i.production_base_sha&&

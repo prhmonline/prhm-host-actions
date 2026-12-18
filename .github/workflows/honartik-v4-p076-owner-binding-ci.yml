@@ -2,6 +2,7 @@ name: Honartik V4 P076 exact owner binding CI
 on:
   push:
     branches:
+      - ci/honartik-p125-owner-binding
       - ci/honartik-v4-p076-owner-binding-20261217
 permissions:
   contents: read
@@ -17,3 +18,55 @@ jobs:
           node --check honartik-finance-owner-oidc-identity-v1.cjs
           node --test --test-name-pattern='^v4-p076-integrated exact identity' test-honartik-finance-owner-oidc-v1.cjs
           echo V4_P076_EXISTING_OWNER_BINDING_CI_PASS
+
+          bash -n scripts/upgrade-honartik-finance-owner-oidc-subject-v3.sh
+          node <<'NODE'
+          const g=require('./honartik-finance-owner-oidc-identity-v1.cjs'),a=require('node:assert/strict');
+          const i=g.intentForProfile('p125-native-theater-scope'),c='a'.repeat(64);
+          a.equal(g.profileForBinding(i),'p125-native-theater-scope');
+          a.equal(i.source_sha,'9b75a77cfac6cbb0d2f963ffe7c20c94bf584bdd');
+          a.equal(i.production_base_sha,'fa199d941a6e033ef1ee40f5d732d2902bf85bc0');
+          a.equal(i.paired_frontend_sha,'e8cf21a2c49ad1856f68a7cd5193351ec5e4a876');
+          a.equal(i.allowed_schema_migrations,0);
+          a.equal(Object.keys(i.blobs).length,4);
+          for(const k of ['operation','production_base_sha','source_sha'])a.throws(()=>g.profileForBinding({...i,[k]:'0'.repeat(40)}));
+          a.notEqual(g.audience(c,'p125-native-theater-scope'),g.audience(c,'v4-p076-integrated'));
+          a.notEqual(g.audience(c,'p125-native-theater-scope'),g.audience('b'.repeat(64),'p125-native-theater-scope'));
+          NODE
+          sudo env NODE_BIN="$(command -v node)" python3 - <<'PY'
+          import json,pathlib,re,subprocess,tempfile,time,os
+          root=pathlib.Path.cwd()
+          s=(root/'scripts/upgrade-honartik-finance-owner-oidc-subject-v3.sh').read_text()
+          blocks=re.findall(r"<<'NODE'\n(.*?)\nNODE",s,re.S)
+          repin=next(b for b in blocks if "const [file,pin,profile,target,backup,state]" in b)
+          preflight=next(b for b in blocks if "const v4=process.argv[5]" in b)
+          intent=next(b for b in blocks if "const i=gate.intentForProfile('p125-native-theater-scope')" in b)
+          old='ec3f99136bc5774acb291048fdec6fdf850af284'
+          pin='a'*40
+          prior={"installed_source_sha":old,"expected_workflow_sha":old,"operation":"honartik_back.production.v4_p076_integrated_release","production_base_sha":"b3810bc6eba951d048248e5e7ab2b2f1051862ca","source_sha":"a9b282f078349c3a3124583678a085b570b1d9d8"}
+          profile='p125-native-theater-scope'
+          subprocess.run([os.environ['NODE_BIN'],'-',str(root)],input=intent,text=True,check=True)
+          with tempfile.TemporaryDirectory() as d:
+              p=pathlib.Path(d); cfg=p/'identity.json'; backup=p/'backup.json'; state=p/'state'; pending=state/'pending'; consumed=state/'consumed'
+              pending.mkdir(parents=True); consumed.mkdir(); (consumed/'old-proof').write_bytes(b'preserve')
+              def write(c):
+                  cfg.write_text(json.dumps(c)+'\n'); cfg.chmod(0o600); backup.write_bytes(cfg.read_bytes())
+              def execute():
+                  return subprocess.run([os.environ['NODE_BIN'],'-',str(cfg),pin,profile,str(root),str(backup),str(state)],input=repin,text=True,capture_output=True)
+              write(prior)
+              subprocess.run([os.environ['NODE_BIN'],'-',str(cfg),old,old,profile],input=preflight,text=True,check=True)
+              # Wrong old binding and valid pending challenge cannot be replaced.
+              write(dict(prior,source_sha='b'*40))
+              assert execute().returncode==26 and cfg.read_bytes()==backup.read_bytes()
+              write(prior)
+              f=pending/'pending.json';f.write_text(json.dumps({'expires_at':int(time.time())+600}));f.chmod(0o600)
+              assert execute().returncode==26 and cfg.read_bytes()==backup.read_bytes()
+              f.write_text(json.dumps({'expires_at':int(time.time())-600}))
+              result=execute()
+              assert result.returncode==0,(result.returncode,result.stderr)
+              c=json.loads(cfg.read_text())
+              assert c==dict(prior,installed_source_sha=pin,expected_workflow_sha=pin,operation='honartik_back.production.p125_native_theater_scope_release',production_base_sha='fa199d941a6e033ef1ee40f5d732d2902bf85bc0',source_sha='9b75a77cfac6cbb0d2f963ffe7c20c94bf584bdd')
+              assert cfg.stat().st_mode&0o777==0o600 and (consumed/'old-proof').read_bytes()==b'preserve' and f.exists()
+              assert json.loads(backup.read_text())==prior
+              print('P125_EXISTING_OWNER_REPIN_CI_PASS')
+          PY
