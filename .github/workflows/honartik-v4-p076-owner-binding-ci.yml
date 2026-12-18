@@ -1,4 +1,4 @@
-name: Honartik V4 P076 exact owner binding CI
+name: Honartik P125 owner binding CI
 on:
   push:
     branches:
