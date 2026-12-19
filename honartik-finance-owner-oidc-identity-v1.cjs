@@ -142,6 +142,18 @@ const P126_NATIVE_QUOTE_INTENT=Object.freeze({
     'app/modules/finance/services/CouponService.php':'0812f389c6d0cc050e79b23952e87d19a3606141'
   })
 });
+const P127_NATIVE_COUPON_INTENT=Object.freeze({
+  ...INTENT,operation:'honartik_back.production.p127_native_coupon_payment_release',
+  production_base_sha:'a869acbfb8488a3d3c76c7d04e2fe3147915ca9e',source_sha:'ae08f349d793134de569c225f84554d95705ac3c',
+  production_tree:'0bf77f33fd070e4e0f4f375abbbf0dba2d5cb3c3',source_tree:'db1fc46058d317ce0bea4a9868f5e580781501e9',
+  release_scope:'p127-native-coupon-payment-code-only',reviewed_delta_file_count:2,
+  post_fence_backup_required:true,
+  paired_frontend_base_sha:'cdb95882123f84f1d04e4931841f71eee54bea50',paired_frontend_sha:'5fa7274939366721a5c0520abb6cab0d3d05eb04',
+  blobs:Object.freeze({
+    'app/modules/api/controllers/ReserveController.php':'80c627885ffc17b90632ce9c7d27ef432131f97a',
+    'app/modules/finance/services/CouponService.php':'bd7252a9b848c32bbce370b6581a1edf0bf06d57'
+  })
+});
 function intentForProfile(profile='historical-finance'){
   if(profile==='historical-finance')return INTENT;
   if(profile==='ticket-print-security')return TICKET_SECURITY_INTENT;
@@ -152,10 +164,11 @@ function intentForProfile(profile='historical-finance'){
   if(profile==='anti-crash-v4')return ANTI_CRASH_V4_INTENT;
   if(profile==='v4-p076-integrated')return V4_P076_INTENT;
   if(profile==='p126-native-quote-payment')return P126_NATIVE_QUOTE_INTENT;
+  if(profile==='p127-native-coupon-payment')return P127_NATIVE_COUPON_INTENT;
   fail('unknown_release_profile');
 }
 function profileForBinding(binding){
-  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','event-index-v3','anti-crash-v4','v4-p076-integrated','p125-native-theater-scope','p126-native-quote-payment']){
+  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','event-index-v3','anti-crash-v4','v4-p076-integrated','p125-native-theater-scope','p126-native-quote-payment','p127-native-coupon-payment']){
     const i=intentForProfile(name);
     if(binding?.operation===i.operation&&
        binding.production_base_sha===i.production_base_sha&&
