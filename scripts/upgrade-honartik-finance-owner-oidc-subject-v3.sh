@@ -336,7 +336,7 @@ if(profile==='ticket-print-security'||profile==='one-native-checkout'||profile==
   c.production_base_sha='6b519c66d5a0c22c4147ca00395232d9cc3f0d62';
   c.source_sha='b3810bc6eba951d048248e5e7ab2b2f1051862ca';
  }else if(profile==='p126-native-quote-payment'){
-  if(c.installed_source_sha!=='1cc4a6ec492b48cb7e4c90d0333410510a6f3e98'||c.expected_workflow_sha!==c.installed_source_sha||c.operation!=='honartik_back.production.v4_p076_integrated_release'||c.production_base_sha!=='b3810bc6eba951d048248e5e7ab2b2f1051862ca'||c.source_sha!=='a9b282f078349c3a3124583678a085b570b1d9d8')process.exit(26);
+  if(c.installed_source_sha!=='1cc4a6ec492b48cb7e4c90d0333410510a6f3e98'||c.expected_workflow_sha!==c.installed_source_sha||c.operation!=='honartik_back.production.p125_native_theater_scope_release'||c.production_base_sha!=='fa199d941a6e033ef1ee40f5d732d2902bf85bc0'||c.source_sha!=='9b75a77cfac6cbb0d2f963ffe7c20c94bf584bdd')process.exit(26);
   c.operation='honartik_back.production.p126_native_quote_payment_release'; c.production_base_sha='9b75a77cfac6cbb0d2f963ffe7c20c94bf584bdd'; c.source_sha='a869acbfb8488a3d3c76c7d04e2fe3147915ca9e';
  }else if(profile==='p125-native-theater-scope'){
   if(c.installed_source_sha!=='ec3f99136bc5774acb291048fdec6fdf850af284'||c.expected_workflow_sha!==c.installed_source_sha||c.operation!=='honartik_back.production.v4_p076_integrated_release'||c.production_base_sha!=='b3810bc6eba951d048248e5e7ab2b2f1051862ca'||c.source_sha!=='a9b282f078349c3a3124583678a085b570b1d9d8')process.exit(26);
