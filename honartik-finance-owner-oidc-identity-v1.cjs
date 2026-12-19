@@ -132,6 +132,16 @@ const CALLBACK_INTENT=Object.freeze({
   "common/models/Reserve.php": "d107189cbdb3c170f324a4d4ef38280eac56f1ad"
 })
 });
+const P126_NATIVE_QUOTE_INTENT=Object.freeze({
+  ...INTENT,operation:'honartik_back.production.p126_native_quote_payment_release',
+  production_base_sha:'9b75a77cfac6cbb0d2f963ffe7c20c94bf584bdd',source_sha:'a869acbfb8488a3d3c76c7d04e2fe3147915ca9e',
+  production_tree:'b38f5ec19e5bc4da95b72ad05d20853814308348',source_tree:'0bf77f33fd070e4e0f4f375abbbf0dba2d5cb3c3',
+  release_scope:'p126-native-quote-payment-code-only',reviewed_delta_file_count:1,
+  post_fence_backup_required:true,
+  blobs:Object.freeze({
+    'app/modules/finance/services/CouponService.php':'0812f389c6d0cc050e79b23952e87d19a3606141'
+  })
+});
 function intentForProfile(profile='historical-finance'){
   if(profile==='historical-finance')return INTENT;
   if(profile==='ticket-print-security')return TICKET_SECURITY_INTENT;
@@ -141,10 +151,11 @@ function intentForProfile(profile='historical-finance'){
   if(profile==='p125-native-theater-scope')return CALLBACK_INTENT;
   if(profile==='anti-crash-v4')return ANTI_CRASH_V4_INTENT;
   if(profile==='v4-p076-integrated')return V4_P076_INTENT;
+  if(profile==='p126-native-quote-payment')return P126_NATIVE_QUOTE_INTENT;
   fail('unknown_release_profile');
 }
 function profileForBinding(binding){
-  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','event-index-v3','anti-crash-v4','v4-p076-integrated','p125-native-theater-scope']){
+  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','event-index-v3','anti-crash-v4','v4-p076-integrated','p125-native-theater-scope','p126-native-quote-payment']){
     const i=intentForProfile(name);
     if(binding?.operation===i.operation&&
        binding.production_base_sha===i.production_base_sha&&
