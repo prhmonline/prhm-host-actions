@@ -1,17 +1,17 @@
-name: Honartik P125 owner binding CI
+name: Honartik P127 owner binding CI
 on:
   pull_request:
     branches:
       - main
   push:
     branches:
-      - ci/honartik-p125-owner-binding
+      - fix/honartik-p127-native-coupon-owner-binding
       - ci/honartik-v4-p076-owner-binding-20261217
 permissions:
   contents: read
 jobs:
   identity:
-    if: github.event_name == 'push' || github.head_ref == 'ci/honartik-p125-owner-binding'
+    if: github.event_name == 'push' || github.head_ref == 'fix/honartik-p127-native-coupon-owner-binding'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -26,16 +26,16 @@ jobs:
           bash -n scripts/upgrade-honartik-finance-owner-oidc-subject-v3.sh
           node <<'NODE'
           const g=require('./honartik-finance-owner-oidc-identity-v1.cjs'),a=require('node:assert/strict');
-          const i=g.intentForProfile('p125-native-theater-scope'),c='a'.repeat(64);
-          a.equal(g.profileForBinding(i),'p125-native-theater-scope');
-          a.equal(i.source_sha,'9b75a77cfac6cbb0d2f963ffe7c20c94bf584bdd');
-          a.equal(i.production_base_sha,'fa199d941a6e033ef1ee40f5d732d2902bf85bc0');
-          a.equal(i.paired_frontend_sha,'e8cf21a2c49ad1856f68a7cd5193351ec5e4a876');
+          const i=g.intentForProfile('p127-native-coupon-payment'),c='a'.repeat(64);
+          a.equal(g.profileForBinding(i),'p127-native-coupon-payment');
+          a.equal(i.source_sha,'ae08f349d793134de569c225f84554d95705ac3c');
+          a.equal(i.production_base_sha,'a869acbfb8488a3d3c76c7d04e2fe3147915ca9e');
+          a.equal(i.paired_frontend_sha,'5fa7274939366721a5c0520abb6cab0d3d05eb04');
           a.equal(i.allowed_schema_migrations,0);
-          a.equal(Object.keys(i.blobs).length,4);
+          a.equal(Object.keys(i.blobs).length,2);
           for(const k of ['operation','production_base_sha','source_sha'])a.throws(()=>g.profileForBinding({...i,[k]:'0'.repeat(40)}));
-          a.notEqual(g.audience(c,'p125-native-theater-scope'),g.audience(c,'v4-p076-integrated'));
-          a.notEqual(g.audience(c,'p125-native-theater-scope'),g.audience('b'.repeat(64),'p125-native-theater-scope'));
+          a.notEqual(g.audience(c,'p127-native-coupon-payment'),g.audience(c,'v4-p076-integrated'));
+          a.notEqual(g.audience(c,'p127-native-coupon-payment'),g.audience('b'.repeat(64),'p127-native-coupon-payment'));
           NODE
           sudo env NODE_BIN="$(command -v node)" python3 - <<'PY'
           import json,pathlib,re,subprocess,tempfile,time,os
@@ -44,11 +44,11 @@ jobs:
           blocks=re.findall(r"<<'NODE'\n(.*?)\nNODE",s,re.S)
           repin=next(b for b in blocks if "const [file,pin,profile,target,backup,state]" in b)
           preflight=next(b for b in blocks if "const v4=process.argv[5]" in b)
-          intent=next(b for b in blocks if "const i=gate.intentForProfile('p125-native-theater-scope')" in b)
-          old='ec3f99136bc5774acb291048fdec6fdf850af284'
+          intent=next(b for b in blocks if "const i=gate.intentForProfile('p127-native-coupon-payment')" in b)
+          old='adb50590cd680225c303abf0cd42b9791feafd84'
           pin='a'*40
-          prior={"installed_source_sha":old,"expected_workflow_sha":old,"operation":"honartik_back.production.v4_p076_integrated_release","production_base_sha":"b3810bc6eba951d048248e5e7ab2b2f1051862ca","source_sha":"a9b282f078349c3a3124583678a085b570b1d9d8"}
-          profile='p125-native-theater-scope'
+          prior={"installed_source_sha":old,"expected_workflow_sha":old,"operation":"honartik_back.production.p126_native_quote_payment_release","production_base_sha":"9b75a77cfac6cbb0d2f963ffe7c20c94bf584bdd","source_sha":"a869acbfb8488a3d3c76c7d04e2fe3147915ca9e"}
+          profile='p127-native-coupon-payment'
           subprocess.run([os.environ['NODE_BIN'],'-',str(root)],input=intent,text=True,check=True)
           with tempfile.TemporaryDirectory() as d:
               p=pathlib.Path(d); cfg=p/'identity.json'; backup=p/'backup.json'; state=p/'state'; pending=state/'pending'; consumed=state/'consumed'
@@ -69,8 +69,8 @@ jobs:
               result=execute()
               assert result.returncode==0,(result.returncode,result.stderr)
               c=json.loads(cfg.read_text())
-              assert c==dict(prior,installed_source_sha=pin,expected_workflow_sha=pin,operation='honartik_back.production.p125_native_theater_scope_release',production_base_sha='fa199d941a6e033ef1ee40f5d732d2902bf85bc0',source_sha='9b75a77cfac6cbb0d2f963ffe7c20c94bf584bdd')
+              assert c==dict(prior,installed_source_sha=pin,expected_workflow_sha=pin,operation='honartik_back.production.p127_native_coupon_payment_release',production_base_sha='a869acbfb8488a3d3c76c7d04e2fe3147915ca9e',source_sha='ae08f349d793134de569c225f84554d95705ac3c')
               assert cfg.stat().st_mode&0o777==0o600 and (consumed/'old-proof').read_bytes()==b'preserve' and f.exists()
               assert json.loads(backup.read_text())==prior
-              print('P125_EXISTING_OWNER_REPIN_CI_PASS')
+              print('P127_EXISTING_OWNER_REPIN_CI_PASS')
           PY
