@@ -1,17 +1,17 @@
-name: Honartik P127 owner binding CI
+name: Honartik P129 owner binding CI
 on:
   pull_request:
     branches:
       - main
   push:
     branches:
-      - fix/honartik-p127-native-coupon-owner-binding
+      - fix/honartik-p129-reservation-checkout-owner-binding
       - ci/honartik-v4-p076-owner-binding-20261217
 permissions:
   contents: read
 jobs:
   identity:
-    if: github.event_name == 'push' || github.head_ref == 'fix/honartik-p127-native-coupon-owner-binding'
+    if: github.event_name == 'push' || github.head_ref == 'fix/honartik-p129-reservation-checkout-owner-binding'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -26,16 +26,16 @@ jobs:
           bash -n scripts/upgrade-honartik-finance-owner-oidc-subject-v3.sh
           node <<'NODE'
           const g=require('./honartik-finance-owner-oidc-identity-v1.cjs'),a=require('node:assert/strict');
-          const i=g.intentForProfile('p127-native-coupon-payment'),c='a'.repeat(64);
-          a.equal(g.profileForBinding(i),'p127-native-coupon-payment');
-          a.equal(i.source_sha,'ae08f349d793134de569c225f84554d95705ac3c');
-          a.equal(i.production_base_sha,'a869acbfb8488a3d3c76c7d04e2fe3147915ca9e');
-          a.equal(i.paired_frontend_sha,'5fa7274939366721a5c0520abb6cab0d3d05eb04');
+          const i=g.intentForProfile('p129-reservation-checkout'),c='a'.repeat(64);
+          a.equal(g.profileForBinding(i),'p129-reservation-checkout');
+          a.equal(i.source_sha,'d375da6ee8b1b9d7404cb2ebc05db6288892b386');
+          a.equal(i.production_base_sha,'ae08f349d793134de569c225f84554d95705ac3c');
+          a.equal(i.paired_frontend_sha,'46503aa2da9ed8ee4b17ca137f448a218454ddb5');
           a.equal(i.allowed_schema_migrations,0);
-          a.equal(Object.keys(i.blobs).length,2);
+          a.equal(Object.keys(i.blobs).length,12);
           for(const k of ['operation','production_base_sha','source_sha'])a.throws(()=>g.profileForBinding({...i,[k]:'0'.repeat(40)}));
-          a.notEqual(g.audience(c,'p127-native-coupon-payment'),g.audience(c,'v4-p076-integrated'));
-          a.notEqual(g.audience(c,'p127-native-coupon-payment'),g.audience('b'.repeat(64),'p127-native-coupon-payment'));
+          a.notEqual(g.audience(c,'p129-reservation-checkout'),g.audience(c,'p127-native-coupon-payment'));
+          a.notEqual(g.audience(c,'p129-reservation-checkout'),g.audience('b'.repeat(64),'p129-reservation-checkout'));
           NODE
           sudo env NODE_BIN="$(command -v node)" python3 - <<'PY'
           import json,pathlib,re,subprocess,tempfile,time,os
@@ -44,11 +44,11 @@ jobs:
           blocks=re.findall(r"<<'NODE'\n(.*?)\nNODE",s,re.S)
           repin=next(b for b in blocks if "const [file,pin,profile,target,backup,state]" in b)
           preflight=next(b for b in blocks if "const v4=process.argv[5]" in b)
-          intent=next(b for b in blocks if "const i=gate.intentForProfile('p127-native-coupon-payment')" in b)
-          old='adb50590cd680225c303abf0cd42b9791feafd84'
+          intent=next(b for b in blocks if "const i=gate.intentForProfile('p129-reservation-checkout')" in b)
+          old='a3ca9238531b92529c433c97a10d64088b2be4eb'
           pin='a'*40
-          prior={"installed_source_sha":old,"expected_workflow_sha":old,"operation":"honartik_back.production.p126_native_quote_payment_release","production_base_sha":"9b75a77cfac6cbb0d2f963ffe7c20c94bf584bdd","source_sha":"a869acbfb8488a3d3c76c7d04e2fe3147915ca9e"}
-          profile='p127-native-coupon-payment'
+          prior={"installed_source_sha":old,"expected_workflow_sha":old,"operation":"honartik_back.production.p127_native_coupon_payment_release","production_base_sha":"a869acbfb8488a3d3c76c7d04e2fe3147915ca9e","source_sha":"ae08f349d793134de569c225f84554d95705ac3c"}
+          profile='p129-reservation-checkout'
           subprocess.run([os.environ['NODE_BIN'],'-',str(root)],input=intent,text=True,check=True)
           with tempfile.TemporaryDirectory() as d:
               p=pathlib.Path(d); cfg=p/'identity.json'; backup=p/'backup.json'; state=p/'state'; pending=state/'pending'; consumed=state/'consumed'
@@ -69,8 +69,8 @@ jobs:
               result=execute()
               assert result.returncode==0,(result.returncode,result.stderr)
               c=json.loads(cfg.read_text())
-              assert c==dict(prior,installed_source_sha=pin,expected_workflow_sha=pin,operation='honartik_back.production.p127_native_coupon_payment_release',production_base_sha='a869acbfb8488a3d3c76c7d04e2fe3147915ca9e',source_sha='ae08f349d793134de569c225f84554d95705ac3c')
+              assert c==dict(prior,installed_source_sha=pin,expected_workflow_sha=pin,operation='honartik_back.production.p129_reservation_checkout_release',production_base_sha='ae08f349d793134de569c225f84554d95705ac3c',source_sha='d375da6ee8b1b9d7404cb2ebc05db6288892b386')
               assert cfg.stat().st_mode&0o777==0o600 and (consumed/'old-proof').read_bytes()==b'preserve' and f.exists()
               assert json.loads(backup.read_text())==prior
-              print('P127_EXISTING_OWNER_REPIN_CI_PASS')
+              print('P129_EXISTING_OWNER_REPIN_CI_PASS')
           PY

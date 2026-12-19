@@ -154,6 +154,28 @@ const P127_NATIVE_COUPON_INTENT=Object.freeze({
     'app/modules/finance/services/CouponService.php':'bd7252a9b848c32bbce370b6581a1edf0bf06d57'
   })
 });
+const P129_RESERVATION_CHECKOUT_INTENT=Object.freeze({
+  ...INTENT,operation:'honartik_back.production.p129_reservation_checkout_release',
+  production_base_sha:'ae08f349d793134de569c225f84554d95705ac3c',source_sha:'d375da6ee8b1b9d7404cb2ebc05db6288892b386',
+  production_tree:'db1fc46058d317ce0bea4a9868f5e580781501e9',source_tree:'9b994e5ec0bd731fbee27ff69b44517ba1357d36',
+  release_scope:'p129-reservation-checkout-code-only',reviewed_delta_file_count:12,
+  post_fence_backup_required:true,
+  paired_frontend_base_sha:'749e86f92c87395d196f59637af06e8a59ac99a3',paired_frontend_sha:'46503aa2da9ed8ee4b17ca137f448a218454ddb5',
+  blobs:Object.freeze({
+    ".github/workflows/native-theater-scope.yml":"2be8f27461c1d881f488328670ee5e2bd0d1fb05",
+    "app/controllers/AdminReserveController.php":"a7edc5e68fd0b716553cd25e3286663cbc1e4562",
+    "app/modules/api/controllers/ReserveController.php":"9a217c3f043063b10f37554f77f3c975a4ea6a26",
+    "app/modules/api/controllers/TransactionController.php":"f40da0b3cf0264e97c5a133b002fd3a7fe08a6c2",
+    "app/modules/finance/services/CouponService.php":"d1a4c5516c3efa5bd0592666ad16e659a73dc6df",
+    "app/modules/finance/services/ReservePaymentFinalizer.php":"700b0eaf56d754d1fd56da96b31ef84c9d6fa487",
+    "app/modules/finance/services/SeatLockCleanupService.php":"fd9eab2eac0cd5ba53857ca87b113888dac751d1",
+    "app/modules/finance/services/UnpaidReservationReleaseService.php":"a09db13b07d6723228bc4038bc90508ab43ed66b",
+    "app/views/admin-reserve/_columns.php":"95608e8b89e72bb1184dc539e085f5b436fa4465",
+    "tests/p125-native-theater-scope.php":"5037c04f58ded31080afd83290588606cef872e1",
+    "tests/p129-finalizer-ownership.php":"ac4211be2cda655bfa066d2af8aa5257c377e585",
+    "tests/p129-unpaid-hold-contract.php":"2b27d5bda29a4570657e35d859cb183b0a6c3933"
+  })
+});
 function intentForProfile(profile='historical-finance'){
   if(profile==='historical-finance')return INTENT;
   if(profile==='ticket-print-security')return TICKET_SECURITY_INTENT;
@@ -165,10 +187,11 @@ function intentForProfile(profile='historical-finance'){
   if(profile==='v4-p076-integrated')return V4_P076_INTENT;
   if(profile==='p126-native-quote-payment')return P126_NATIVE_QUOTE_INTENT;
   if(profile==='p127-native-coupon-payment')return P127_NATIVE_COUPON_INTENT;
+  if(profile==='p129-reservation-checkout')return P129_RESERVATION_CHECKOUT_INTENT;
   fail('unknown_release_profile');
 }
 function profileForBinding(binding){
-  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','event-index-v3','anti-crash-v4','v4-p076-integrated','p125-native-theater-scope','p126-native-quote-payment','p127-native-coupon-payment']){
+  for(const name of ['historical-finance','ticket-print-security','one-native-checkout','v16-codec','event-index-v3','anti-crash-v4','v4-p076-integrated','p125-native-theater-scope','p126-native-quote-payment','p127-native-coupon-payment','p129-reservation-checkout']){
     const i=intentForProfile(name);
     if(binding?.operation===i.operation&&
        binding.production_base_sha===i.production_base_sha&&
