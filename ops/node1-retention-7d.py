@@ -15,7 +15,7 @@ import time
 
 ENGINE = pathlib.Path("/usr/local/libexec/prhm-node1-retention-dry-run-v1.py")
 ENGINE_SHA = "fb878f984b52e69026fe12a845720c3514586dbf5224e3ac2b86da2a74353075"
-SUP_SHA = "7fe1232379cef1435e765cc6f03a02585a8e511c844648dee309d094c07c4df9"
+SUP_SHA = "63cd771d3f52ca72e0068d8eeda2186d5fa0cde68777461c16d4a84634c2d3c1"
 PREFIX = ".retention-delete-"
 
 def require(ok, reason):
